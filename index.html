@@ -202,6 +202,10 @@ tbody tr:last-child td{border-bottom:none}
 .segord .om{display:inline-grid;place-items:center;width:20px;height:20px;margin:0 4px;border-radius:5px;background:#ecfeff;color:#0E7490;font-size:11px;cursor:pointer}
 .segord .om:hover{background:#0891B2;color:#fff}
 .btn.ordbtn{padding:5px 10px;font-size:12px}
+/* Usuários do portal (nota 103): a tabela rola no celular/notebook e a coluna Ações fica sempre visível à direita */
+main #usuarios .tw{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
+#usuarios table th:last-child, #usuarios table td:last-child{position:sticky;right:0;background:var(--surface);box-shadow:-8px 0 8px -8px rgba(51,65,85,.25);z-index:1}
+#usuarios .usract{display:flex;gap:6px;flex-wrap:wrap;min-width:150px}
 .search{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface);min-width:0;width:220px;max-width:100%}
 
 /* Formulário */
@@ -3354,7 +3358,10 @@ async function salvarUsuario(u){
 }
 async function excluirUsuario(u){
   const k=u._k||emailKey(u.email);
-  if(S.mode==="db"){ await S.db.doc("usuarios/"+k).delete(); try{ await S.db.doc("acessos/"+k).delete(); }catch{} }
+  if(S.mode==="db"){ await S.db.doc("usuarios/"+k).delete(); try{ await S.db.doc("acessos/"+k).delete(); }catch{}
+    /* confere no banco (nota 103): se a regra de segurança não deixou apagar, o banco não dá erro, só não apaga */
+    let ainda=false; try{ ainda=(await S.db.doc("usuarios/"+k).get()).exists; }catch{}
+    if(ainda){ const e=new Error("o banco não apagou o cadastro (sem permissão de Administrador nesta sessão). Clique em Sair, entre de novo e tente outra vez."); e.code="nao_apagou"; throw e; } }
   S.usuarios=(S.usuarios||[]).filter(x=>x._k!==k); if(S.mode!=="db"){ try{ localStorage.setItem(USR_LOCAL,JSON.stringify(S.usuarios)); }catch{} }
 }
 /* senha pessoal: uma por e-mail, guardada na área privada de quem a criou */
