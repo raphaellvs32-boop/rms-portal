@@ -3,7 +3,7 @@
   "short_name": "RMS",
   "description": "Emita, acompanhe e trate RMS: Solicitante, Almoxarifado, Suprimentos e Diligenciamento.",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "./?app=2",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -15,7 +15,7 @@
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Nova RMS", "url": "./#nova", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Minhas RMS", "url": "./#minhas", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "Nova RMS", "url": "./?app=2#nova", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Minhas RMS", "url": "./?app=2#minhas", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }
