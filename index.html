@@ -3501,10 +3501,23 @@ async function pushSair(){ try{ if(!pushSuportado()) return; const reg=await nav
 async function pushAtivar(){
   if(!S.supa||!S.uid){ toast("Entre no portal para ativar os avisos."); return; }
   const est=await pushEstado(); if(est.k==="sem"||est.k==="negado"){ toast(est.txt); return renderPush(); }
-  const perm=await Notification.requestPermission(); if(perm!=="granted"){ toast("Sem permissão para avisos. Você pode liberar depois nas configurações do navegador."); return renderPush(); }
-  const reg=await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
-  if(est.subAntiga){ try{ await est.subAntiga.unsubscribe(); }catch{} }   // cadastro antigo de outra pessoa: troca por um novo, desta pessoa
-  let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uParaBytes(VAPID_PUBLICA)});
+  /* cada etapa tem tempo limite e mensagem própria (nota 106): o botão não fica mais "travado" sem explicação */
+  const limite=(pr,ms,msg)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
+  const etapa=t=>{ const b=document.querySelector("[data-act=pushativ]"); if(b){ b.disabled=true; b.textContent=t; } };
+  let reg, sub;
+  try{
+    etapa("Pedindo permissão…");
+    const perm=await limite(Notification.requestPermission(),30000,"O celular não mostrou o pedido de permissão. Libere as notificações do Chrome (ou do app RMS) nas configurações do Android e tente de novo.");
+    if(perm!=="granted"){ toast("Sem permissão para avisos. Libere as notificações do Chrome (ou do app RMS) nas configurações do Android."); return renderPush(); }
+    etapa("Preparando o app…");
+    reg=await limite(navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}),15000,"Não foi possível preparar o app. Feche e abra o app e tente de novo.");
+    try{ await reg.update(); }catch{}
+    await limite(navigator.serviceWorker.ready,20000,"O app ainda está se preparando. Feche o app, abra de novo e toque em Ativar outra vez.");
+    if(est.subAntiga){ try{ await est.subAntiga.unsubscribe(); }catch{} }   // cadastro antigo de outra pessoa: troca por um novo, desta pessoa
+    etapa("Registrando o aparelho…");
+    sub=await limite(reg.pushManager.getSubscription(),10000,"Falha ao ler o cadastro de avisos.");
+    if(!sub) sub=await limite(reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uParaBytes(VAPID_PUBLICA)}),30000,"O serviço de avisos do celular não respondeu. Confira a internet e tente de novo.");
+  }catch(e){ toast(String(e?.message||e)); return renderPush(); }
   const j=sub.toJSON(), id=await idAparelho(j.endpoint);
   await S.db.doc("push/"+id).set({uid:S.uid, email:S.auth?.user?.email||"", endpoint:j.endpoint, keys:j.keys, aparelho:navigator.userAgent.slice(0,140), em:new Date().toISOString()});
   try{ localStorage.setItem("rms-push-ok","1"); }catch{}
