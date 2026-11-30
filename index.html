@@ -3322,6 +3322,8 @@ const PERFIL_RESUMO={
   solicitante:"Emite RMS e acompanha só as próprias."};
 const perfilUI = u => u&&u.perfil==="suprimentos"&&u.admin===true ? "administrador" : (u&&PERFIS[u.perfil] ? u.perfil : "solicitante");
 const qtdAdmins = () => (S.usuarios||[]).filter(x=>x.ativo!==false&&x.perfil==="suprimentos"&&x.admin===true).length;
+/* Administradores ativos que sobram sem a pessoa <u> (nota 102): quem exclui é Administrador e não pode se excluir, então sempre sobra pelo menos ele. */
+const admSobram = u => (S.usuarios||[]).filter(x=>x._k!==u?._k&&x.ativo!==false&&x.perfil==="suprimentos"&&x.admin===true).length;
 S.auth={estado:"carregando", modo:"login", erro:"", tent:0, bloqAte:0, user:null};
 S.usuarios=[]; S.acessos={};
 const ACS_LOCAL="portal-rms-acessos";
@@ -3719,7 +3721,7 @@ document.addEventListener("click", ev=>{
       S.usrSenha={titulo:`Senha de ${u.nome} resetada.`, nome:u.nome, email:u.email, senha}; toast("Senha resetada."); }); }
   else if(a==="usrdel" && u){
     if(u.email===S.auth.user?.email){ toast("Você não pode excluir o próprio cadastro."); return; }
-    if(perfilUI(u)==="administrador" && qtdAdmins()<=1){ toast("Não é possível excluir o último Administrador."); return; }
+    if(perfilUI(u)==="administrador" && admSobram(u)<1){ toast("É preciso ficar pelo menos 1 Administrador ativo no portal."); return; }
     abrirExcluir(u); }
   else if(a==="usrativo" && u){ usrAcao(async()=>{ const agora=new Date().toISOString(), ativo=u.ativo===false;
       await salvarUsuario({...u, ativo, historico:[...(u.historico||[]), {em:agora, acao:`${ativo?"Reativado":"Inativado"} por ${S.auth.user?.nome||"Suprimentos"}`}]}); toast(`${u.nome} ${ativo?"reativado":"inativado"}.`); }); }
@@ -3729,7 +3731,7 @@ document.addEventListener("change", ev=>{
   if(ev.target.dataset?.usr!=="perfil") return; const u=(S.usuarios||[]).find(x=>x._k===ev.target.dataset.k); if(!u) return;
   const novo=ev.target.value, eraAdm=perfilUI(u)==="administrador";
   if(novo==="administrador" && !eraAdm && qtdAdmins()>=2){ toast("Já existem 2 Administradores (máximo)."); return render(); }
-  if(eraAdm && novo!=="administrador" && qtdAdmins()<=1){ toast("Não é possível remover o último Administrador."); return render(); }
+  if(eraAdm && novo!=="administrador" && admSobram(u)<1){ toast("Não é possível remover o último Administrador."); return render(); }
   const perfil=novo==="administrador"?"suprimentos":novo, admin=novo==="administrador";
   usrAcao(async()=>{ const agora=new Date().toISOString(); await salvarUsuario({...u, perfil, admin, historico:[...(u.historico||[]), {em:agora, acao:`Perfil alterado para ${PERFIS_UI[novo]} por ${S.auth.user?.nome||"Administrador"}`}]}); toast(`Perfil de ${u.nome} alterado para ${PERFIS_UI[novo]}.`); });
 });
