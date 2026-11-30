@@ -3672,13 +3672,18 @@ function abrirExcluir(u){
       ${ativo?`<div class="note warn" style="margin:0">Esta pessoa está <strong>ativa</strong>. Ao confirmar, o acesso é <strong>inativado e o cadastro excluído</strong> no mesmo passo.</div>`:""}
       <div>A pessoa perde o acesso ao portal. As RMS dela <strong>continuam no sistema</strong>, com o histórico.</div>
       <label class="f">Para confirmar, digite o e-mail <strong class="num">${esc(u.email)}</strong><input class="in" id="delEmail" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(u.email)}"></label>
+      <div id="delDica" class="sub" style="margin:-4px 0 0;min-height:18px" aria-live="polite"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="delcanc">Cancelar</button><button class="btn danger" id="delOk" data-act="delok" disabled>Excluir</button></div>
     </div></div></div>`;
   setTimeout(()=>$("#delEmail")?.focus(),30);
 }
 const fecharExcluir=()=>{ S.delUsr=null; const r=$("#confRoot"); if(r) r.innerHTML=""; };
 document.addEventListener("input",ev=>{ if(ev.target.id!=="delEmail") return; const u=(S.usuarios||[]).find(x=>x._k===S.delUsr), b=$("#delOk");
-  if(b) b.disabled=!u || ev.target.value.trim().toLowerCase()!==String(u.email).toLowerCase(); });
+  const v=ev.target.value.trim().toLowerCase(), alvo=String(u?.email||"").toLowerCase(), okE=!!u&&v===alvo; if(b) b.disabled=!okE;
+  /* dica ao vivo (nota 104): mostra onde o e-mail digitado difere */
+  const dica=$("#delDica"); if(dica){ let msg=""; if(v && !okE){ let i=0; while(i<v.length&&v[i]===alvo[i]) i++;
+      msg=v.length>alvo.length&&alvo.startsWith(v.slice(0,i))&&i>=alvo.length?"Tem caractere a mais no fim.":`Diferente a partir de "${esc(v.slice(i,i+6)||"…")}". Confira pontos e letras (ex.: ".." no lugar de ".").`; }
+    dica.innerHTML=okE?'<span style="color:#4F7A00;font-weight:700">✓ E-mail confere. Pode excluir.</span>':msg?`<span style="color:var(--bad)">${msg}</span>`:""; } });
 document.addEventListener("keydown",ev=>{ if(!S.delUsr) return; if(ev.key==="Escape") fecharExcluir(); if(ev.key==="Enter"&&ev.target.id==="delEmail"&&!$("#delOk")?.disabled){ ev.preventDefault(); $("#delOk").click(); } });
 document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-act]"); if(!t) return;
   if(t.dataset.act==="delcanc"){ if(t.classList.contains("overlay") && ev.target!==t) return; fecharExcluir(); }
