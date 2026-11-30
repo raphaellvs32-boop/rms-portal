@@ -609,6 +609,7 @@ body.so-ver [data-act="getanx"],body.so-ver [data-act="editrms"],body.so-ver [da
 <div id="dilRoot"></div>
 <div id="loginRoot"></div>
 <div id="notifRoot"></div>
+<div id="confRoot"></div>
 <div id="toastRoot"></div>
 
 <script src="lib/supabase.js"></script>
@@ -3647,11 +3648,37 @@ function usuariosPanel(){
       <td>${u.ativo===false?`<span class="pill st-cancelado">Inativo</span>`:senhaPendente(u)?`<span class="pill st-analise">Senha temporária</span>`:`<span class="pill st-concluida">Ativo</span>`}</td>
       <td><div class="usract"><button class="btn small" data-act="usrreset" data-k="${esc(u._k)}">Resetar senha</button>
         ${u.email===me?"":`<button class="btn small" data-act="usrativo" data-k="${esc(u._k)}">${u.ativo===false?"Reativar":"Inativar"}</button>`}
-        ${u.email!==me&&u.ativo===false?`<button class="btn small danger" data-act="usrdel" data-k="${esc(u._k)}" title="Remove do cadastro. As RMS da pessoa continuam no sistema.">Excluir</button>`:""}</div></td></tr>`).join("")}
+        ${u.email!==me?`<button class="btn small danger" data-act="usrdel" data-k="${esc(u._k)}" title="Remove do cadastro e bloqueia o acesso. As RMS da pessoa continuam no sistema.">Excluir</button>`:""}</div></td></tr>`).join("")}
     </tbody></table></div>`}
-    <p class="sub">"Senha temporária" = cadastro novo ou senha resetada, aguardando a pessoa entrar e criar a própria senha. Inativar bloqueia o login sem apagar o histórico. Só é possível <strong>excluir</strong> quem já está inativo; as RMS da pessoa continuam no sistema.</p>
+    <p class="sub">"Senha temporária" = cadastro novo ou senha resetada, aguardando a pessoa entrar e criar a própria senha. Inativar bloqueia o login sem apagar o histórico. <strong>Excluir</strong> pede a confirmação pelo e-mail e inativa a pessoa antes de remover o cadastro; as RMS da pessoa continuam no sistema.</p>
    </div></section>`;
 }
+/* Excluir usuário com janela própria (nota 101): o prompt() do navegador pode ser bloqueado (app instalado, "impedir caixas de diálogo").
+   Quem está ativo é inativado e excluído no mesmo passo, com confirmação pelo e-mail. */
+function abrirExcluir(u){
+  const root=$("#confRoot"); if(!root) return; S.delUsr=u._k; const ativo=u.ativo!==false;
+  root.innerHTML=`<div class="overlay center" data-act="delcanc"><div class="notif" role="alertdialog" aria-modal="true" aria-labelledby="delTit" style="max-width:460px">
+    <header><h3 id="delTit">Excluir ${esc(u.nome)}?</h3></header>
+    <div style="padding:14px 18px;display:grid;gap:12px;font-size:13.5px">
+      ${ativo?`<div class="note warn" style="margin:0">Esta pessoa está <strong>ativa</strong>. Ao confirmar, o acesso é <strong>inativado e o cadastro excluído</strong> no mesmo passo.</div>`:""}
+      <div>A pessoa perde o acesso ao portal. As RMS dela <strong>continuam no sistema</strong>, com o histórico.</div>
+      <label class="f">Para confirmar, digite o e-mail <strong class="num">${esc(u.email)}</strong><input class="in" id="delEmail" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(u.email)}"></label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-act="delcanc">Cancelar</button><button class="btn danger" id="delOk" data-act="delok" disabled>Excluir</button></div>
+    </div></div></div>`;
+  setTimeout(()=>$("#delEmail")?.focus(),30);
+}
+const fecharExcluir=()=>{ S.delUsr=null; const r=$("#confRoot"); if(r) r.innerHTML=""; };
+document.addEventListener("input",ev=>{ if(ev.target.id!=="delEmail") return; const u=(S.usuarios||[]).find(x=>x._k===S.delUsr), b=$("#delOk");
+  if(b) b.disabled=!u || ev.target.value.trim().toLowerCase()!==String(u.email).toLowerCase(); });
+document.addEventListener("keydown",ev=>{ if(!S.delUsr) return; if(ev.key==="Escape") fecharExcluir(); if(ev.key==="Enter"&&ev.target.id==="delEmail"&&!$("#delOk")?.disabled){ ev.preventDefault(); $("#delOk").click(); } });
+document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-act]"); if(!t) return;
+  if(t.dataset.act==="delcanc"){ if(t.classList.contains("overlay") && ev.target!==t) return; fecharExcluir(); }
+  else if(t.dataset.act==="delok"){ const u=(S.usuarios||[]).find(x=>x._k===S.delUsr); if(!u) return fecharExcluir();
+    if(($("#delEmail")?.value||"").trim().toLowerCase()!==String(u.email).toLowerCase()){ toast("E-mail não confere. Nada foi excluído."); return; }
+    t.disabled=true; t.textContent="Excluindo…";
+    usrAcao(async()=>{ if(u.ativo!==false){ const agora=new Date().toISOString(); await salvarUsuario({...u, ativo:false, historico:[...(u.historico||[]), {em:agora, acao:`Inativado para exclusão por ${S.auth.user?.nome||"Administrador"}`}]}); }
+      await excluirUsuario(u); fecharExcluir(); toast(`${u.nome} excluído do cadastro.`); }).finally(()=>{ if(S.delUsr){ t.disabled=false; t.textContent="Excluir"; } }); }
+});
 async function usrAcao(fn){ try{ await fn(); S.usrErr=""; render(); }catch(e){ console.error(e); toast(e?.code==="permission_denied"?"Somente Suprimentos (Editores) podem alterar usuários.":`Falha ao salvar: ${motivoErro(e)}`); } }
 document.addEventListener("submit", ev=>{
   if(ev.target.id!=="usrFrm") return; ev.preventDefault();
@@ -3691,13 +3718,9 @@ document.addEventListener("click", ev=>{
       await salvarUsuario({...u, temp:{sal:h.sal,hash:h.hash,em:agora}, historico:[...(u.historico||[]), {em:agora, acao:`Senha resetada por ${por}`}]});
       S.usrSenha={titulo:`Senha de ${u.nome} resetada.`, nome:u.nome, email:u.email, senha}; toast("Senha resetada."); }); }
   else if(a==="usrdel" && u){
-    if(u.ativo!==false){ toast("Inative a pessoa antes de excluir."); return; }
     if(u.email===S.auth.user?.email){ toast("Você não pode excluir o próprio cadastro."); return; }
     if(perfilUI(u)==="administrador" && qtdAdmins()<=1){ toast("Não é possível excluir o último Administrador."); return; }
-    const conf=prompt(`Excluir ${u.nome} do cadastro?\nAs RMS dessa pessoa continuam no sistema.\n\nPara confirmar, digite o e-mail: ${u.email}`);
-    if(conf==null) return;
-    if(String(conf).trim().toLowerCase()!==String(u.email).toLowerCase()){ toast("E-mail não confere. Nada foi excluído."); return; }
-    usrAcao(async()=>{ await excluirUsuario(u); toast(`${u.nome} excluído do cadastro.`); }); }
+    abrirExcluir(u); }
   else if(a==="usrativo" && u){ usrAcao(async()=>{ const agora=new Date().toISOString(), ativo=u.ativo===false;
       await salvarUsuario({...u, ativo, historico:[...(u.historico||[]), {em:agora, acao:`${ativo?"Reativado":"Inativado"} por ${S.auth.user?.nome||"Suprimentos"}`}]}); toast(`${u.nome} ${ativo?"reativado":"inativado"}.`); }); }
 });
