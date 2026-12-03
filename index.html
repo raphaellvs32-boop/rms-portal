@@ -202,6 +202,8 @@ tbody tr:last-child td{border-bottom:none}
 .segord .om{display:inline-grid;place-items:center;width:20px;height:20px;margin:0 4px;border-radius:5px;background:#ecfeff;color:#0E7490;font-size:11px;cursor:pointer}
 .segord .om:hover{background:#0891B2;color:#fff}
 .btn.ordbtn{padding:5px 10px;font-size:12px}
+.procnote{display:flex;gap:10px;align-items:center;margin:10px 16px 0;padding:9px 12px;border-radius:10px;background:#ecfeff;border:1px solid #a5f3fc;color:#0E7490;font-size:13px}
+.procnote svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
 /* Usuários do portal (nota 103): a tabela rola no celular/notebook e a coluna Ações fica sempre visível à direita */
 main #usuarios .tw{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
 #usuarios table th:last-child, #usuarios table td:last-child{position:sticky;right:0;background:var(--surface);box-shadow:-8px 0 8px -8px rgba(51,65,85,.25);z-index:1}
@@ -971,13 +973,15 @@ function viewSup(){
   const base=S.rms.filter(r=>!foraSup(r.id)||emergAlmox(r)); const c=counts(base); c.analise+=c.almox;
   const nSpot=spotAbertos(base).length;
   const nPend=base.filter(temPendente).length;
-  const l=sorted(base.filter(r=>S.supFilter==="todas"||(S.supFilter==="pend"?temPendente(r):S.supFilter==="spot"?isSpot(r)&&!isFinal(r.id):S.supFilter==="analise"?(stOf(r.id)==="analise"||emergAlmox(r)):stOf(r.id)===S.supFilter))).sort((a,b)=>{ if(S.supFilter==="spot") return diasSup(b)-diasSup(a); const da=isFinal(a.id), db=isFinal(b.id); if(da!==db) return da?1:-1; if(da) return chegada(b).localeCompare(chegada(a));
+  let l=sorted(base.filter(r=>S.supFilter==="todas"||(S.supFilter==="pend"?temPendente(r):S.supFilter==="spot"?isSpot(r)&&!isFinal(r.id):S.supFilter==="analise"?(stOf(r.id)==="analise"||emergAlmox(r)):stOf(r.id)===S.supFilter))).sort((a,b)=>{ if(S.supFilter==="spot") return diasSup(b)-diasSup(a); const da=isFinal(a.id), db=isFinal(b.id); if(da!==db) return da?1:-1; if(da) return chegada(b).localeCompare(chegada(a));
     const na=ehNova(a), nb=ehNova(b); return na!==nb?(na?-1:1):(prOf(a).ord-prOf(b).ord)||chegada(b).localeCompare(chegada(a)); });
+  const nProc=l.filter(r=>procOculta(r.id)).length; if(nProc) l=l.filter(r=>!procOculta(r.id));   // nota 108: em processamento por outro comprador = invisível
   S._supBase=l; const lf=colAplicar(l);
   const pg=paginar("sup", lf, S.supFilter+"|"+JSON.stringify(S.supCol));
   return `<div class="head"><div><h2>Fila de compras</h2><p>Clique na RMS para abrir em tela cheia: informe o nº da PR, o grupo de compras, o tipo de compra, marque os itens comprados e atualize o status. O solicitante vê a mudança na hora.</p></div></div>
   <section class="panel"><header>${segOrd("sup",[["analise",`Em análise (${c.analise})`],["atendimento",`Em compra (${c.atendimento})`],["pedido",`Pedido emitido (${c.pedido})`],["parcial",`Entrega parcial (${c.parcial})`],["concluida",`Entregue (${c.concluida})`],["cancelado",`Cancelado (${c.cancelado})`],["recusado",`Recusado (${c.recusado})`],["revisao",`Em revisão (${c.revisao})`],["pend",`Itens sem PR (${nPend})`],["spot",`Spot em aberto (${nSpot})`],["todas",`Todas (${c.total})`]],"supf",S.supFilter,"Fila")}${S.supFilter==="spot"?spotLegenda():farolLegenda()}</header>
   ${colChips()}
+  ${nProc?`<div class="procnote" role="status">${LOCK_SVG}<span><b>${nProc} RMS em processamento</b> por outro comprador nesta aba. Elas ficam ocultas e voltam para a fila quando forem salvas ou fechadas.</span></div>`:""}
   ${loadingOr(!l.length?`<div class="empty">Nenhuma RMS nesta fila.</div>`:`<div class="tw"><table><thead><tr>${SUP_COLS.map(colTh).join("")}</tr></thead><tbody>
   ${!lf.length?`<tr><td colspan="${SUP_COLS.length}"><div class="empty">Nenhuma RMS com esses filtros. <button class="btn small" data-act="colxall">Limpar filtros</button></div></td></tr>`:""}
   ${pg.items.map(r=>{ const sx=S.status[r.id]||{}; const nec=necOf(r); const late=nec&&nec<today()&&!isFinal(r.id);
@@ -2804,8 +2808,30 @@ function travaDe(id){ const t=(S.travas||{})[id]; if(!t || !t.uid || t.uid===S.u
 // nome de quem está tratando: só o Administrador vê (o banco só entrega "travas_quem" para ele) — nota 056
 const quemTrava = id => S.isAdmin ? ((S.travasQuem||{})[id]?.nome || null) : null;
 const quemTxt = id => quemTrava(id) || "outro comprador";
-const travaChip = id => { const t=travaDe(id); return t?`<div class="lockchip" title="Em tratamento por ${esc(quemTxt(id))} desde ${esc(fmtDT(t.desde))}">${LOCK_SVG}Em uso</div>`:""; };
-const travaAviso = (t,id) => `<div class="tf-lock" role="status">${LOCK_SVG}<div><b>Em tratamento por ${esc(quemTxt(id))}</b> desde ${esc(fmtDT(t.desde))}. Você pode consultar; as alterações ficam liberadas quando a RMS for salva ou fechada.</div></div>`;
+const travaChip = id => { const t=travaDe(id); return t?`<div class="lockchip" title="Em processamento por ${esc(quemTxt(id))} desde ${esc(fmtDT(t.desde))}">${LOCK_SVG}Em processamento</div>`:""; };
+/* Nota 108: RMS aberta por um comprador fica "em processamento" — os outros compradores não abrem e ela some da fila deles.
+   A trava é pedida ANTES de abrir (evita dois abrirem juntos). O Administrador ainda consegue abrir só para consultar. */
+const procOculta = id => travaUsa() && !S.isAdmin && !!travaDe(id);
+async function abrirRms(id){
+  const supView=["suprimentos","dilig","indicadores"].includes(S.view);
+  if(travaUsa() && supView && S.minhaTrava!==id){
+    if(travaDe(id) && !S.isAdmin){ toast(`RMS ${fmtNum(id)} em processamento por outro comprador. Ela volta para a fila quando for salva ou fechada.`); return; }
+    if(!travaDe(id)){
+      if(S._abrindo) return; S._abrindo=id; let r;
+      try{
+        if(S.minhaTrava){ const old=S.minhaTrava; S.minhaTrava=null; S._travaPedida=null; await travaRpc("rms_liberar",old); if(S.travas) delete S.travas[old]; }
+        try{ const {data:{session}}=await S.sb.auth.getSession(); S.sbToken=session?.access_token||null; }catch{}
+        r=await travaRpc("rms_travar",id);
+      } finally { S._abrindo=null; }
+      if(r && r.agora) S.relogio=new Date(r.agora).getTime()-Date.now();
+      if(r && r.uid && r.uid!==S.uid){ S.travas={...(S.travas||{}),[id]:r};
+        if(!S.isAdmin){ toast(`RMS ${fmtNum(id)} acabou de ser aberta por outro comprador (em processamento).`); render(); return; } }
+      else if(r && r.uid===S.uid){ S.travas={...(S.travas||{}),[id]:r}; S.minhaTrava=id; S._travaPedida=id; }
+    }
+  }
+  S.openId=id; renderDrawer();
+}
+const travaAviso = (t,id) => `<div class="tf-lock" role="status">${LOCK_SVG}<div><b>Em processamento por ${esc(quemTxt(id))}</b> desde ${esc(fmtDT(t.desde))}. Você pode consultar; as alterações ficam liberadas quando a RMS for salva ou fechada.</div></div>`;
 const travaUsa = () => S.supa && S.mode==="db" && S.canSup && !!S.sb?.rpc;
 async function travaRpc(fn,rid){ try{ const {data,error}=await comSessao(S.sb,()=>S.sb.rpc(fn,{rid})); if(error) throw error; return data; }catch(e){ console.warn(fn,e); return undefined; } }
 async function travar(id){ const t=await travaRpc("rms_travar",id); if(!t) return false;
@@ -3035,6 +3061,7 @@ function renderDrawer(){
   setTimeout(syncTrava,0);
   const root=$("#overlayRoot"); const r=S.rms.find(x=>x.id===S.openId);
   if(!r){ root.innerHTML=""; return; }
+  if(["suprimentos","dilig","indicadores"].includes(S.view) && procOculta(r.id)){ S.openId=null; root.innerHTML=""; toast(`RMS ${fmtNum(r.id)} está em processamento por outro comprador.`); return; }   // nota 108
   const sx=S.status[r.id]||{}, st=STATUS[stOf(r.id)], bb=buyOf(r);
   const steps=r.almox?(stOf(r.id)==="estoque"?["almox","estoque"]:["almox","analise","atendimento","pedido","concluida"]):["analise","atendimento","pedido","concluida"], cur=steps.indexOf(stOf(r.id));
   const supCtx=S.canSup && ["suprimentos","dilig","indicadores"].includes(S.view);
@@ -3116,7 +3143,7 @@ document.addEventListener("click",async ev=>{
   const t=ev.target.closest("[data-act]"); if(!t) return;
   const a=t.dataset.act;
   if(a==="close" && t.classList.contains("overlay") && ev.target!==t) return;
-  if(a==="open"){ S.openId=t.dataset.id; renderDrawer(); }
+  if(a==="open"){ abrirRms(t.dataset.id); }
   else if(a==="drtab"){ drTab(t.dataset.k); }
   else if(a==="ordedit"){ S.ordemEd = S.ordemEd===t.dataset.g ? null : t.dataset.g; render(); if(!S.ordemEd) toast("Ordem dos filtros salva."); }
   else if(a==="ordmv"){ ordemMover(t.dataset.g, t.dataset.k, +t.dataset.d); }
