@@ -202,6 +202,13 @@ tbody tr:last-child td{border-bottom:none}
 .segord .om{display:inline-grid;place-items:center;width:20px;height:20px;margin:0 4px;border-radius:5px;background:#ecfeff;color:#0E7490;font-size:11px;cursor:pointer}
 .segord .om:hover{background:#0891B2;color:#fff}
 .btn.ordbtn{padding:5px 10px;font-size:12px}
+tr.proc td{background:#f8fafc !important;color:#94a3b8}
+tr.proc td:first-child{box-shadow:inset 4px 0 0 #0891B2}
+tr.proc, tr.proc *{cursor:not-allowed}
+tr.proc .rmsnum, tr.proc [data-act=open].btn{color:#94a3b8 !important;text-decoration:none !important}
+.procchip{display:flex;width:max-content;align-items:center;gap:5px;margin-top:4px;font:700 11px var(--sans);color:#0E7490;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.procchip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2}
+.procdesde{font-size:11.5px;color:#0E7490;margin-top:2px}
 .procnote{display:flex;gap:10px;align-items:center;margin:10px 16px 0;padding:9px 12px;border-radius:10px;background:#ecfeff;border:1px solid #a5f3fc;color:#0E7490;font-size:13px}
 .procnote svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
 /* Usuários do portal (nota 103): a tabela rola no celular/notebook e a coluna Ações fica sempre visível à direita */
@@ -975,7 +982,7 @@ function viewSup(){
   const nPend=base.filter(temPendente).length;
   let l=sorted(base.filter(r=>S.supFilter==="todas"||(S.supFilter==="pend"?temPendente(r):S.supFilter==="spot"?isSpot(r)&&!isFinal(r.id):S.supFilter==="analise"?(stOf(r.id)==="analise"||emergAlmox(r)):stOf(r.id)===S.supFilter))).sort((a,b)=>{ if(S.supFilter==="spot") return diasSup(b)-diasSup(a); const da=isFinal(a.id), db=isFinal(b.id); if(da!==db) return da?1:-1; if(da) return chegada(b).localeCompare(chegada(a));
     const na=ehNova(a), nb=ehNova(b); return na!==nb?(na?-1:1):(prOf(a).ord-prOf(b).ord)||chegada(b).localeCompare(chegada(a)); });
-  const nProc=l.filter(r=>procOculta(r.id)).length; if(nProc) l=l.filter(r=>!procOculta(r.id));   // nota 108: em processamento por outro comprador = invisível
+  const nProc=0;   // nota 109: a RMS em processamento continua visível (só não abre)
   S._supBase=l; const lf=colAplicar(l);
   const pg=paginar("sup", lf, S.supFilter+"|"+JSON.stringify(S.supCol));
   return `<div class="head"><div><h2>Fila de compras</h2><p>Clique na RMS para abrir em tela cheia: informe o nº da PR, o grupo de compras, o tipo de compra, marque os itens comprados e atualize o status. O solicitante vê a mudança na hora.</p></div></div>
@@ -985,7 +992,7 @@ function viewSup(){
   ${loadingOr(!l.length?`<div class="empty">Nenhuma RMS nesta fila.</div>`:`<div class="tw"><table><thead><tr>${SUP_COLS.map(colTh).join("")}</tr></thead><tbody>
   ${!lf.length?`<tr><td colspan="${SUP_COLS.length}"><div class="empty">Nenhuma RMS com esses filtros. <button class="btn small" data-act="colxall">Limpar filtros</button></div></td></tr>`:""}
   ${pg.items.map(r=>{ const sx=S.status[r.id]||{}; const nec=necOf(r); const late=nec&&nec<today()&&!isFinal(r.id);
-    return `<tr class="click" data-act="open" data-id="${esc(r.id)}" tabindex="0"><td class="num"><strong style="color:var(--info);text-decoration:underline">${esc(fmtNum(r.id))}</strong>${travaChip(r.id)}<div style="font-size:11px;color:${r.encaminhadoEm?"var(--accent-dark)":"var(--muted)"}">${r.encaminhadoEm?"✓ e-mail enviado":"sem e-mail"}</div>${emergAlmox(r)?`<div><span class="pill st-almox" style="font-size:10.5px">em conferência no Almoxarifado</span></div>`:""}${ehNova(r)?`<div><span class="nova">NOVA</span></div>`:""}</td>
+    return `<tr class="click${procCls(r.id)}" data-act="open" data-id="${esc(r.id)}" tabindex="0" ${procCls(r.id)?`aria-disabled="true" title="Em processamento por ${esc(quemTxt(r.id))}"`:""}><td class="num"><strong class="rmsnum" style="color:var(--info);text-decoration:underline">${esc(fmtNum(r.id))}</strong>${travaChip(r.id)}<div style="font-size:11px;color:${r.encaminhadoEm?"var(--accent-dark)":"var(--muted)"}">${r.encaminhadoEm?"✓ e-mail enviado":"sem e-mail"}</div>${emergAlmox(r)?`<div><span class="pill st-almox" style="font-size:10.5px">em conferência no Almoxarifado</span></div>`:""}${ehNova(r)?`<div><span class="nova">NOVA</span></div>`:""}</td>
     <td>${prChip(r)}</td><td><span class="chip">${esc(r.tipo)}</span></td><td>${esc(r.solicitante?.nome)}<br><span class="num" style="color:var(--muted);font-size:12px">${esc(r.solicitante?.matricula)}</span></td>
     <td class="num" style="${late?"color:var(--bad);font-weight:600":""}">${fmtD(nec)}${late?" · atrasada":""}</td><td>${diasCell(r)}</td><td>${spotCell(r)}</td>
     <td class="num">${esc(sx.rcPr||"—")}${prsOf(r).length>1?` <span class="sub" style="display:inline;margin:0">+${prsOf(r).length-1}</span>`:""}<div class="sub">${fmtD(sx.dataRcPr)}</div></td>
@@ -1149,7 +1156,7 @@ function viewDilig(){
   ${loadingOr(!l.length?`<div class="empty">Nenhuma RMS nesta situação.</div>`:`<div class="tw"><table class="dil"><colgroup><col style="width:140px"><col style="width:112px"><col style="width:150px"><col style="width:180px"><col style="width:100px"><col style="width:112px"><col style="width:150px"><col style="width:96px"><col style="width:92px"><col style="width:68px"><col style="width:80px"><col style="width:80px"><col style="width:136px"><col style="width:132px"><col style="width:112px"></colgroup>
   <thead><tr>${sth("rms","Nº RMS")}${sth("prioridade","Prioridade")}${sth("solicitante","Solicitante")}${sth("itens","Itens")}${sth("pr","PR")}${sth("pedido","Pedido")}${sth("fornecedor","Fornecedor")}${sth("remessa","Remessa")}<th>Nota fiscal</th><th class="r">Qtd total</th><th class="r">Qtd entregue</th>${sth("pendente","Qtd pendente","r")}${sth("entrega","Entrega")}<th>Entrega com restrição</th><th></th></tr></thead><tbody>
   ${pg.items.map(r=>{ const sx=S.status[r.id]||{}, dg=S.dilig[r.id]||{}, e=entregaOf(r), id=esc(r.id), its=r.itens||[], peds=pedidosOf(r), rd=proxRemessa(r), ven=vencida(r);
-    return `<tr class="dlrow ${S.dilEdit===r.id?"sel":""}">
+    return `<tr class="dlrow ${S.dilEdit===r.id?"sel":""}${procCls(r.id)}">
     <td><button class="btn link num" data-act="open" data-id="${id}" style="padding:0">${esc(fmtNum(r.id))}</button><div style="margin-top:4px">${pillOf(r)}</div></td>
     <td>${prChip(r)}</td>
     <td>${esc(r.solicitante?.nome||"—")}<div class="sub num">${esc(r.solicitante?.matricula||"")}</div></td>
@@ -2806,16 +2813,19 @@ const LOCK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" w
 const agoraSrv = () => Date.now()+(S.relogio||0);
 function travaDe(id){ const t=(S.travas||{})[id]; if(!t || !t.uid || t.uid===S.uid) return null; if(new Date(t.expira).getTime()<=agoraSrv()) return null; return t; }
 // nome de quem está tratando: só o Administrador vê (o banco só entrega "travas_quem" para ele) — nota 056
-const quemTrava = id => S.isAdmin ? ((S.travasQuem||{})[id]?.nome || null) : null;
+const quemTrava = id => ((S.travasQuem||{})[id]?.nome || null);   // nota 109: nome visível a todos os compradores (o banco precisa liberar travas_quem — supabase/nome_quem_trata.sql)
 const quemTxt = id => quemTrava(id) || "outro comprador";
-const travaChip = id => { const t=travaDe(id); return t?`<div class="lockchip" title="Em processamento por ${esc(quemTxt(id))} desde ${esc(fmtDT(t.desde))}">${LOCK_SVG}Em processamento</div>`:""; };
+const hhmm = d => { try{ return new Date(d).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }catch{ return ""; } };
+const travaChip = id => { const t=travaDe(id); if(!t) return ""; const q=quemTrava(id);
+  return `<div class="procchip" title="Em processamento por ${esc(quemTxt(id))} desde ${esc(fmtDT(t.desde))}">${LOCK_SVG}Em processamento${q?` · ${esc(q)}`:""}</div><div class="procdesde">Com ${q?`<b>${esc(q)}</b>`:"outro comprador"} desde ${esc(hhmm(t.desde))}</div>`; };
+const procCls = id => travaUsa() && travaDe(id) ? " proc" : "";
 /* Nota 108: RMS aberta por um comprador fica "em processamento" — os outros compradores não abrem e ela some da fila deles.
    A trava é pedida ANTES de abrir (evita dois abrirem juntos). O Administrador ainda consegue abrir só para consultar. */
-const procOculta = id => travaUsa() && !S.isAdmin && !!travaDe(id);
+const procOculta = id => travaUsa() && !S.isAdmin && !!travaDe(id);   // não abre (nota 109: continua visível na fila)
 async function abrirRms(id){
   const supView=["suprimentos","dilig","indicadores"].includes(S.view);
   if(travaUsa() && supView && S.minhaTrava!==id){
-    if(travaDe(id) && !S.isAdmin){ toast(`RMS ${fmtNum(id)} em processamento por outro comprador. Ela volta para a fila quando for salva ou fechada.`); return; }
+    if(travaDe(id) && !S.isAdmin){ const t=travaDe(id); toast(`🔒 RMS ${fmtNum(id)} em processamento por ${quemTxt(id)} desde ${hhmm(t.desde)}. Ela libera quando for salva ou fechada.`); return; }
     if(!travaDe(id)){
       if(S._abrindo) return; S._abrindo=id; let r;
       try{
@@ -2825,7 +2835,7 @@ async function abrirRms(id){
       } finally { S._abrindo=null; }
       if(r && r.agora) S.relogio=new Date(r.agora).getTime()-Date.now();
       if(r && r.uid && r.uid!==S.uid){ S.travas={...(S.travas||{}),[id]:r};
-        if(!S.isAdmin){ toast(`RMS ${fmtNum(id)} acabou de ser aberta por outro comprador (em processamento).`); render(); return; } }
+        if(!S.isAdmin){ toast(`🔒 RMS ${fmtNum(id)} acabou de ser aberta por ${quemTxt(id)} (em processamento).`); render(); return; } }
       else if(r && r.uid===S.uid){ S.travas={...(S.travas||{}),[id]:r}; S.minhaTrava=id; S._travaPedida=id; }
     }
   }
@@ -3061,7 +3071,7 @@ function renderDrawer(){
   setTimeout(syncTrava,0);
   const root=$("#overlayRoot"); const r=S.rms.find(x=>x.id===S.openId);
   if(!r){ root.innerHTML=""; return; }
-  if(["suprimentos","dilig","indicadores"].includes(S.view) && procOculta(r.id)){ S.openId=null; root.innerHTML=""; toast(`RMS ${fmtNum(r.id)} está em processamento por outro comprador.`); return; }   // nota 108
+  if(["suprimentos","dilig","indicadores"].includes(S.view) && procOculta(r.id)){ S.openId=null; root.innerHTML=""; toast(`🔒 RMS ${fmtNum(r.id)} está em processamento por ${quemTxt(r.id)}.`); return; }   // nota 108
   const sx=S.status[r.id]||{}, st=STATUS[stOf(r.id)], bb=buyOf(r);
   const steps=r.almox?(stOf(r.id)==="estoque"?["almox","estoque"]:["almox","analise","atendimento","pedido","concluida"]):["analise","atendimento","pedido","concluida"], cur=steps.indexOf(stOf(r.id));
   const supCtx=S.canSup && ["suprimentos","dilig","indicadores"].includes(S.view);
