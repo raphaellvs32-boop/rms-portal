@@ -2684,11 +2684,17 @@ const ALM_TABS=[["aguardando","Aguardando",r=>stOf(r.id)==="almox"],["estoque","
   ["devolvidas","Devolvidas",r=>stOf(r.id)==="revisao" && (S.status[r.id]||{}).revisao?.origem==="almox"]];
 function almoxResumo(r){ const a=(S.status[r.id]||{}).almox; if(!a?.itens) return "—"; const e=a.itens.filter(x=>x.qe>0).length, c=a.itens.filter(x=>x.qc>0).length;
   return `<span class="sub" style="margin:0">${e} item(ns) do estoque · ${c} p/ compra</span>`; }
+/* Nota 112: quem confere o estoque é o Almoxarifado (e o Administrador). Suprimentos e Consulta só visualizam. */
+const almPode = () => !!(S.canAlmox || S.isAdmin);
+const ALM_ACOES = new Set(["adec","adev","adevno","aconcluir"]);
+document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-act]"); if(!t||!ALM_ACOES.has(t.dataset.act)||almPode()) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); toast("Somente visualização: a conferência de estoque é feita pelo Almoxarifado."); },true);
 function viewAlmox(){
   const tab=ALM_TABS.find(x=>x[0]===S.almTab)||ALM_TABS[0];
   const L=S.rms.filter(tab[2]).sort((a,b)=>(prOf(a).ord-prOf(b).ord)||almoxRecebida(a).localeCompare(almoxRecebida(b)));
   const pg=paginar("alm", L, tab[0]), agu=tab[0]==="aguardando";
   return `<div class="head"><div><h2>Almoxarifado</h2><p>Confira o estoque item a item. O que sai do estoque fica disponível para retirada; o restante segue para Suprimentos. Meta: ${almoxMeta()} dia(s) útil(eis).</p></div></div>
+  ${!almPode()?`<div class="procnote" role="status" style="margin:0 0 12px">${LOCK_SVG}<span><b>Somente visualização.</b> Você acompanha a fila do Almoxarifado, mas a conferência, a aprovação e a devolução são feitas pelo Almoxarifado.</span></div>`:""}
   <section class="panel"><header><div class="seg" role="group" aria-label="Fila do Almoxarifado">${ALM_TABS.map(([k,l,f])=>`<button data-act="almtab" data-f="${k}" aria-pressed="${tab[0]===k}">${l} (${S.rms.filter(f).length})</button>`).join("")}</div>
    ${agu?`<span class="legenda"><span class="farol f-verde"><i></i>no prazo</span><span class="farol f-amarelo"><i></i>vence hoje</span><span class="farol f-vermelho"><i></i>atrasada</span></span>`:""}</header>
   ${loadingOr(!L.length?`<div class="empty">Nenhuma RMS nesta aba.</div>`:`<div class="tw"><table><thead><tr><th>Nº RMS</th><th>Prioridade</th><th>Tipo</th><th>Solicitante</th><th>Itens</th><th>Descrição (1º item)</th><th>${agu?"Recebida há":"Resultado"}</th><th></th></tr></thead><tbody>
@@ -3075,7 +3081,7 @@ function renderDrawer(){
   const sx=S.status[r.id]||{}, st=STATUS[stOf(r.id)], bb=buyOf(r);
   const steps=r.almox?(stOf(r.id)==="estoque"?["almox","estoque"]:["almox","analise","atendimento","pedido","concluida"]):["analise","atendimento","pedido","concluida"], cur=steps.indexOf(stOf(r.id));
   const supCtx=S.canSup && ["suprimentos","dilig","indicadores"].includes(S.view);
-  const almCtx=(S.canSup||S.canAlmox) && S.view==="almox", almEd=almCtx && stOf(r.id)==="almox";
+  const almCtx=almPode() && S.view==="almox", almEd=almCtx && stOf(r.id)==="almox";   // nota 112: Suprimentos só visualiza o Almoxarifado
   if(supCtx && ehNova(r)) marcarVistas(["ab-"+r.id+"-"+chegada(r)]);
   const podeEditar=["analise","revisao","almox"].includes(stOf(r.id)) && (r.criadoPor===S.uid || S.mode==="local");
   const logEv=(r.log||[]).map(l=>({em:l.em, html:`<strong>RMS editada por ${esc(l.por||"solicitante")}</strong><ul class="loglist">${(l.alteracoes||[]).map(a=>`<li><span class="lc">${esc(a.campo)}:</span> <del>${esc(a.de||"(vazio)")}</del> → <ins>${esc(a.para||"(vazio)")}</ins></li>`).join("")}</ul>`}));
