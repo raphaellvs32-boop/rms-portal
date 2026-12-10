@@ -167,6 +167,20 @@ main{padding-block:28px 40px;padding-left:max(28px,env(safe-area-inset-left,0px)
 .empty{padding:36px 18px;text-align:center;color:var(--muted)}
 .note{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:6px;padding:12px 16px;font-size:12.5px;color:var(--fg)}
 .note.warn{background:var(--warn-bg);border-color:var(--warn)}
+/* Recorrência de materiais (nota 114) */
+.bento4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.recresumo{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:16px}
+.recresumo .leg{display:flex;flex-direction:column;gap:9px}.recresumo .leg li{display:flex;align-items:center;gap:9px;list-style:none;font-size:13.5px}
+.recresumo .leg i{width:12px;height:12px;border-radius:3px}
+.recbar{display:flex;height:24px;border-radius:7px;overflow:hidden;min-width:220px;max-width:420px;font-size:11px;font-weight:800;color:#fff}
+.recbar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:3px}.recbar small{font-weight:600;opacity:.85}
+.recrec{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--info);white-space:nowrap}
+.rectab td{vertical-align:middle}.rectab .sub{font-size:11.5px;color:var(--muted)}
+.recdet td{background:#f8fafc}.recdetb{display:flex;gap:8px;flex-wrap:wrap}
+.recdetb span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.recdetb span:hover{border-color:var(--info)}
+@media(max-width:900px){.bento4{grid-template-columns:1fr 1fr}}
+
 footer.foot{text-align:center;font-size:11.5px;color:var(--muted)}
 
 /* Tabelas */
@@ -611,6 +625,7 @@ body.so-ver [data-act="getanx"],body.so-ver [data-act="editrms"],body.so-ver [da
     <a href="#suprimentos" data-v="suprimentos" id="navSup"><span class="ic">▤</span><span class="lb">Fila de compras</span><span class="ls">Fila</span><span class="badge" id="supBadge" hidden></span></a>
     <a href="#dilig" data-v="dilig" id="navDil"><span class="ic">⇄</span><span class="lb">Diligenciamento</span><span class="ls">Dilig.</span></a>
     <a href="#indicadores" data-v="indicadores" id="navInd"><span class="ic">▥</span><span class="lb">Indicadores</span><span class="ls">Indic.</span></a>
+    <a href="#recorrencia" data-v="recorrencia" id="navRec"><span class="ic">▦</span><span class="lb">Recorrência de materiais</span><span class="ls">Recorr.</span></a>
     <a href="#todas" data-v="todas" id="navTod"><span class="ic">≣</span><span class="lb">Todas as RMS</span><span class="ls">Todas</span></a>
     <h3 class="ng" id="ngAdm">Administração</h3>
     <a href="#gestor" data-v="gestor" id="navGes" hidden><span class="ic">◎</span><span class="lb">Painel do Gestor</span><span class="ls">Gestor</span></a>
@@ -764,7 +779,7 @@ function setConn(){
   const dot=$("#connDot"), lbl=$("#connLbl");
   if(S.mode==="db"){ dot.className="dot on"; lbl.lastChild.textContent=S.supa?"Base compartilhada (nuvem)":"Base compartilhada"; }
   else if(S.mode==="local"){ dot.className="dot off"; lbl.lastChild.textContent="Modo local (este navegador)"; }
-  const vt=S.canSup||S.consulta; $("#navIni").hidden = !(vt||S.canAlmox); $("#navAlm").hidden = !(vt||S.canAlmox); $("#ngAlm").hidden = $("#navAlm").hidden; $("#ngSup").hidden = !(vt||S.canAlmox); $("#ngAdm").hidden = !S.isAdmin; $("#navTod").hidden = !vt; $("#navSup").hidden = !vt; $("#navCfg").hidden = !S.isAdmin; $("#navGes").hidden = !S.isAdmin; $("#navDil").hidden = !vt; $("#navInd").hidden = !(vt||S.canAlmox); $("#navNova").hidden = !!S.consulta; $("#navMinhas").hidden = !!S.consulta; $("#ngSol").hidden = !!S.consulta; document.body.classList.toggle("so-ver", !!S.consulta);
+  const vt=S.canSup||S.consulta; $("#navIni").hidden = !(vt||S.canAlmox); $("#navAlm").hidden = !(vt||S.canAlmox); $("#ngAlm").hidden = $("#navAlm").hidden; $("#ngSup").hidden = !(vt||S.canAlmox); $("#ngAdm").hidden = !S.isAdmin; $("#navTod").hidden = !vt; $("#navSup").hidden = !vt; $("#navCfg").hidden = !S.isAdmin; $("#navGes").hidden = !S.isAdmin; $("#navDil").hidden = !vt;  $("#navRec") && ($("#navRec").hidden = !(S.canSup||S.canAlmox||S.consulta)); $("#navInd").hidden = !(vt||S.canAlmox); $("#navRec")&&($("#navRec").hidden = !(vt||S.canAlmox)); $("#navNova").hidden = !!S.consulta; $("#navMinhas").hidden = !!S.consulta; $("#ngSol").hidden = !!S.consulta; document.body.classList.toggle("so-ver", !!S.consulta);
 }
 
 async function boot(){
@@ -854,7 +869,7 @@ async function saveStatus(id, patch, evento, opts={}){
 /* ---------- Roteamento ---------- */
 function route(){
   const h=(location.hash||"#painel").slice(1);
-  S.view=["painel","nova","minhas","suprimentos","almox","todas","config","dilig","indicadores","editar","gestor"].includes(h)?h:"painel";
+  S.view=["painel","nova","minhas","suprimentos","almox","todas","config","dilig","indicadores","recorrencia","editar","gestor"].includes(h)?h:"painel";
   if(S.view==="nova") atualizarProxNum();
   if(S.view!=="gestor") S.gestorOk=false; /* senha pedida toda vez que abrir o Painel do Gestor */
   if(S.view==="editar" && !S.editId) S.view="painel";
@@ -892,6 +907,7 @@ function render(){
   else if(S.view==="gestor") m.innerHTML=S.isAdmin?(S.gestorOk?viewGestor():viewGestorSenha()):viewPainel();
   else if(S.view==="dilig") m.innerHTML=(S.canSup||S.consulta)?viewDilig():viewPainel();
   else if(S.view==="indicadores") m.innerHTML=(S.canSup||S.canAlmox||S.consulta)?viewIndicadores():viewPainel();
+  else if(S.view==="recorrencia") m.innerHTML=(S.canSup||S.canAlmox||S.consulta)?viewRecorrencia():viewPainel();
   else m.innerHTML=viewPainel();
   if(S.consulta) m.insertAdjacentHTML("afterbegin",`<div class="sovbar" role="note">👁 Perfil <strong>Consulta</strong>: somente visualização. Você pode filtrar, abrir RMS e exportar Excel/PDF.</div>`);
   m.insertAdjacentHTML("beforeend",`<footer class="foot">Requisição de Materiais e Serviços · baseado no Formulário de RMS 2026 Rev.02 · Classificação: Uso Interno</footer>`);
@@ -1439,6 +1455,91 @@ function restrPanel(){
       ${abertas.sort((a,b)=>a.x.desde.localeCompare(b.x.desde)).map(({r,x})=>`<tr class="click" data-act="open" data-id="${esc(r.id)}"><td class="num">${esc(fmtNum(r.id))}</td><td><span class="restr">${RESTR[x.tipo]}</span></td><td class="num">${fmtD(x.desde)}</td><td class="num r">${diasEntre(x.desde)}</td><td>${esc(x.obs||"—")}</td></tr>`).join("")}
     </tbody></table></div>`:`<div class="empty" style="padding:16px">Nenhum pedido entregue com restrição no momento.</div>`}`;
 }
+/* ===== Recorrência de materiais mais adquiridos (nota 114) ===== */
+const REC_COR = {"Opex":"#eb6834","Capex":"#2a78d6","Logística":"#1baf7a","Não informado":"#9aa59a"};
+const REC_PROJS = ["Opex","Capex","Logística","Não informado"];
+const rData = r => (r.dataRms || String(r.criadoEm||"").slice(0,10));
+/* chave do material: código SAP quando houver (resolve nomes diferentes p/ o mesmo item); senão, descrição normalizada */
+const normTxt = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const matKey = it => { const c=normTxt(it.codigo).replace(/\s+/g,""); return c?("sap:"+c):("desc:"+normTxt(it.descricao)); };
+/* período do item conforme o tipo escolhido */
+function recChave(dt,tipo){ const [y,m]=String(dt).slice(0,7).split("-").map(Number); if(!y||!m) return null;
+  if(tipo==="ano") return {k:""+y,lbl:""+y,ini:y+"-01",fim:y+"-12"};
+  if(tipo==="sem"){ const s=m<=6?1:2; return {k:y+"-S"+s,lbl:s+"º sem/"+y,ini:y+"-"+(s===1?"01":"07"),fim:y+"-"+(s===1?"06":"12")}; }
+  const q=Math.ceil(m/3), mm=["","01","04","07","10"][q], fm=["","03","06","09","12"][q], nm=["","jan–mar","abr–jun","jul–set","out–dez"][q];
+  return {k:y+"-T"+q,lbl:q+"º tri/"+y+" ("+nm+")",ini:y+"-"+mm,fim:y+"-"+fm}; }
+function recOpcoes(tipo){ const m=new Map(); S.rms.forEach(r=>{ const c=recChave(rData(r),tipo); if(c) m.set(c.k,c.lbl); });
+  const hoje=recChave(new Date().toISOString().slice(0,10),tipo); if(hoje&&!m.has(hoje.k)) m.set(hoje.k,hoje.lbl);
+  return [...m.entries()].sort((a,b)=>b[0].localeCompare(a[0])); }
+/* agrega os itens das RMS do período em materiais */
+function recAgrega(tipo,perK,projFiltro){
+  const base=S.rms.filter(r=>{ const c=recChave(rData(r),tipo); return c&&c.k===perK&&!foraSup(r.id); });
+  const g=new Map();
+  base.forEach(r=>{ const pj=projOf(r); if(projFiltro&&pj!==projFiltro) return;
+    (r.itens||[]).forEach(it=>{ const q=parseFloat(it.qtd)||0; if(q<=0) return; const k=matKey(it);
+      let o=g.get(k); if(!o){ o={k, nomes:{}, uns:{}, cod:(it.codigo||"").trim(), temCod:k.startsWith("sap:"), total:0, proj:{}, rms:new Set(), det:[]}; g.set(k,o); }
+      o.nomes[it.descricao]=(o.nomes[it.descricao]||0)+q; if(it.un) o.uns[it.un]=(o.uns[it.un]||0)+q;
+      if(!o.cod && it.codigo) o.cod=it.codigo.trim();
+      o.total+=q; o.proj[pj]=(o.proj[pj]||0)+q; o.rms.add(r.id); o.det.push({rid:r.id, proj:pj, q, un:it.un||""}); }); });
+  const predom=obj=>Object.entries(obj).sort((a,b)=>b[1]-a[1])[0]?.[0]||"";
+  return [...g.values()].map(o=>({...o, nome:predom(o.nomes)||"(sem descrição)", un:predom(o.uns), rmsN:o.rms.size}))
+    .sort((a,b)=>b.total-a.total); }
+function recBarra(o){ const t=o.total||1; return `<div class="recbar">${REC_PROJS.map(pj=>{ const v=o.proj[pj]||0; if(!v) return "";
+    const pct=Math.round(v/t*100); return `<span style="width:${v/t*100}%;background:${REC_COR[pj]}" title="${esc(pj)}: ${nfmt(v)} ${esc(o.un)} (${pct}%)">${pct>=9?pct+"%":""}${pct>=16?` <small>· ${nfmt(v)}</small>`:""}</span>`; }).join("")}</div>`; }
+function recDonut(tot){ const t=Object.values(tot).reduce((a,b)=>a+b,0)||1; const R=54,C=2*Math.PI*R; let off=0;
+  const arcs=REC_PROJS.filter(pj=>tot[pj]).map(pj=>{ const len=tot[pj]/t*C; const a=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${REC_COR[pj]}" stroke-width="22" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off+=len; return a; }).join("");
+  return `<svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Divisão por projeto">${arcs}<circle r="43" cx="70" cy="70" fill="#fff"/><text x="70" y="66" text-anchor="middle" font-size="20" font-weight="800" fill="#334155">${nfmt(t)}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="#64748b">itens</text></svg>`; }
+function viewRecorrencia(){
+  const tipo=S.recTipo||"tri", opc=recOpcoes(tipo); const perK=opc.some(o=>o[0]===S.recPer)?S.recPer:(opc[0]?.[0]||"");
+  const perLbl=opc.find(o=>o[0]===perK)?.[1]||"—"; const mats=recAgrega(tipo,perK,S.recProj||"");
+  const totProj={}; mats.forEach(o=>REC_PROJS.forEach(pj=>{ if(o.proj[pj]) totProj[pj]=(totProj[pj]||0)+o.proj[pj]; }));
+  const totItens=Object.values(totProj).reduce((a,b)=>a+b,0), top=mats[0];
+  const projTop=Object.entries(totProj).sort((a,b)=>b[1]-a[1])[0];
+  const semCod=mats.filter(o=>!o.temCod).length;
+  const pg=paginar("rec",mats,tipo+"|"+perK+"|"+(S.recProj||""));
+  const kpi=(l,v,s)=>`<div class="kpi"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
+  const tnome=t=>({tri:"Trimestral",sem:"Semestral",ano:"Anual"}[t]);
+  return `<div class="head"><div><h2>Recorrência de materiais</h2><p>Materiais que mais se repetem nas RMS, com a quantidade dividida por projeto. Abre à parte dos Indicadores.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="indvolta">◂ Indicadores</button><button class="btn primary" data-act="recxlsx">⤓ Baixar Excel</button></div></div>
+  <div class="indfil">
+    <div class="seg" role="group" aria-label="Período">${["tri","sem","ano"].map(t=>`<button data-act="rectipo" data-f="${t}" aria-pressed="${tipo===t}">${tnome(t)}</button>`).join("")}</div>
+    <label class="f inl">Período<select class="in" data-act="recper">${opc.length?opc.map(([k,l])=>`<option value="${esc(k)}" ${k===perK?"selected":""}>${esc(l)}</option>`).join(""):`<option>Sem RMS</option>`}</select></label>
+    <label class="f inl">Projeto<select class="in" data-act="recproj"><option value="">Todos os projetos</option>${REC_PROJS.map(pj=>`<option ${S.recProj===pj?"selected":""}>${pj}</option>`).join("")}</select></label>
+  </div>
+  <div class="bento4">
+    ${kpi("Materiais diferentes",mats.length,"no período")}
+    ${kpi("Itens (qtd somada)",nfmt(totItens),"soma das quantidades")}
+    ${kpi("Material nº 1",top?`<span style="font-size:17px">${esc(top.nome)}</span>`:"—",top?`${nfmt(top.total)} ${esc(top.un)} · em ${top.rmsN} RMS`:"")}
+    ${kpi("Projeto que mais consome",projTop?`<span style="font-size:17px">${esc(projTop[0])}</span>`:"—",projTop?`${nfmt(projTop[1])} itens (${Math.round(projTop[1]/(totItens||1)*100)}%)`:"")}
+  </div>
+  <section class="panel"><header><h3>Resumo por projeto · ${esc(perLbl)}</h3><span class="hsub">considerando todos os materiais</span></header>
+    <div class="recresumo">${recDonut(totProj)}<ul class="leg" style="margin:0">${REC_PROJS.filter(pj=>totProj[pj]).map(pj=>`<li><i style="background:${REC_COR[pj]}"></i><span>${pj}</span><strong class="num">${nfmt(totProj[pj])}</strong><span class="num" style="color:var(--muted)">${Math.round(totProj[pj]/(totItens||1)*100)}%</span></li>`).join("")||"<li>Sem dados no período.</li>"}</ul></div></section>
+  <section class="panel"><header><h3>Materiais mais adquiridos · ${esc(perLbl)}</h3><span class="hsub">a barra mostra a % por projeto · clique em "ver RMS"</span></header>
+    ${semCod?`<div class="note warn" style="margin:10px 16px">${semCod} material(is) sem código SAP são agrupados pela descrição e podem ter duplicidade (nomes diferentes para o mesmo item). Ao preencher o código SAP na Fila de compras, eles se juntam automaticamente.</div>`:""}
+    ${!mats.length?`<div class="empty">Nenhum material no período.</div>`:`<div class="leg" style="padding:8px 16px 0">${REC_PROJS.slice(0,3).map(pj=>`<span><i style="background:${REC_COR[pj]};display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px"></i>${pj}</span>`).join("")}</div>
+    <div class="tw"><table class="rectab"><thead><tr><th>#</th><th>Material</th><th class="r">Qtd total</th><th>Divisão por projeto (%)</th><th class="r">Recorrência</th><th></th></tr></thead><tbody>
+    ${pg.items.map((o,i)=>{ const pos=mats.indexOf(o)+1; const aberto=S.recOpen===o.k;
+      return `<tr><td class="num">${pos}</td><td><strong>${esc(o.nome)}</strong>${o.cod?`<div class="sub">cód. ${esc(o.cod)}</div>`:`<div class="sub" style="color:#b45309">sem código SAP</div>`}</td>
+      <td class="r tot num">${nfmt(o.total)} ${esc(o.un)}</td><td>${recBarra(o)}</td><td class="r"><span class="recrec">◴ ${o.rmsN} RMS</span></td>
+      <td class="r"><button class="btn link" data-act="recver" data-k="${esc(o.k)}">${aberto?"ocultar ▴":"ver RMS ▾"}</button></td></tr>
+      ${aberto?`<tr class="recdet"><td></td><td colspan="5"><div class="recdetb">${o.det.sort((a,b)=>b.q-a.q).map(d=>`<span class="click" data-act="open" data-id="${esc(d.rid)}"><b>${esc(fmtNum(d.rid))}</b> · ${esc(d.proj)} · ${nfmt(d.q)} ${esc(d.un)}</span>`).join("")}</div></td></tr>`:""}`; }).join("")}
+    </tbody></table></div>${pg.html}`}
+  </section>
+  <p class="sub" style="padding:0 2px">Contagem pela quantidade pedida nas RMS do período · "Recorrência" = em quantas RMS diferentes o material foi pedido · materiais agrupados pelo código SAP; sem código, pela descrição.</p>`;
+}
+async function recExcel(){
+  try{ await carregarLib("xlsx"); }catch{ return; }
+  const tipo=S.recTipo||"tri", opc=recOpcoes(tipo), perK=opc.some(o=>o[0]===S.recPer)?S.recPer:(opc[0]?.[0]||"");
+  const perLbl=opc.find(o=>o[0]===perK)?.[1]||perK; const mats=recAgrega(tipo,perK,S.recProj||"");
+  if(!mats.length){ toast("Nada para exportar neste período."); return; }
+  const rows=mats.map((o,i)=>({"#":i+1,"Material":o.nome,"Código SAP":o.cod||"","Unidade":o.un,"Qtd total":o.total,"Opex":o.proj["Opex"]||0,"Capex":o.proj["Capex"]||0,"Logística":o.proj["Logística"]||0,"Não informado":o.proj["Não informado"]||0,"Recorrência (nº RMS)":o.rmsN,"Agrupado por":o.temCod?"Código SAP":"Descrição"}));
+  const ws=XLSX.utils.json_to_sheet(rows); ws["!cols"]=[{wch:4},{wch:36},{wch:14},{wch:9},{wch:11},{wch:9},{wch:9},{wch:11},{wch:15},{wch:18},{wch:14}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Recorrência");
+  const info=XLSX.utils.aoa_to_sheet([["Portal RMS · Recorrência de materiais"],["Período",perLbl],["Projeto",S.recProj||"Todos"],["Gerado em",new Date().toLocaleString("pt-BR")]]); info["!cols"]=[{wch:16},{wch:40}];
+  XLSX.utils.book_append_sheet(wb,info,"Info");
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"}); await saveFile(`Recorrencia_materiais_${perK}.xlsx`, new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+}
+
 function viewIndicadores(){
   const L=S.rms.filter(r=>noPeriodo(r)&&passaFiltro(r)), c=indCalc(L);
   const temAnt=(S.indPer||"todos")!=="todos", p=temAnt?indCalc(S.rms.filter(r=>noPeriodo(r,1)&&passaFiltro(r))):null;
@@ -1487,7 +1588,7 @@ function viewIndicadores(){
   const grupos=[...new Set(S.rms.map(r=>(S.status[r.id]||{}).grupo).filter(Boolean))].sort();
   const compLabel=g=>{ const cfg=S.compradores.find(x=>x.grupo===g); const sx=Object.values(S.status).find(x=>x.grupo===g); return `${g}${cfg?" · "+cfg.nome:sx?.comprador?" · "+sx.comprador:""}`; };
   return `<div class="head"><div><h2>Indicadores de Suprimentos</h2><p>RMS emitidas no período escolhido. Clique em um indicador para ver a lista no Diligenciamento.</p></div>
-    <button class="btn primary" data-act="indpdf">⤓ Baixar resumo (PDF)</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="indrec">▦ Recorrência de materiais</button><button class="btn primary" data-act="indpdf">⤓ Baixar resumo (PDF)</button></div></div>
   <div class="indfil">
     <div class="seg" role="group" aria-label="Período">${PERIODOS.map(([k,t])=>`<button data-act="indper" data-f="${k}" aria-pressed="${(S.indPer||"todos")===k}">${t}</button>`).join("")}</div>
     <label class="f inl">Projeto<select class="in" id="indProj"><option value="">Todos</option>${PROJETOS.map(pj=>`<option ${S.indProj===pj?"selected":""}>${pj}</option>`).join("")}<option value="Não informado" ${S.indProj==="Não informado"?"selected":""}>Não informado</option></select></label>
@@ -2037,6 +2138,7 @@ async function abrirAnexo(rid, idx){
   }catch{ toast("Não foi possível abrir o anexo. Tente de novo."); }
 }
 document.addEventListener("change",ev=>{ if(ev.target.name==="prioridade") render();
+  if(ev.target.dataset?.act==="recper"){ S.recPer=ev.target.value; S.recOpen=null; render(); } if(ev.target.dataset?.act==="recproj"){ S.recProj=ev.target.value; render(); }
   if(ev.target.id==="indProj"){ S.indProj=ev.target.value; render(); } if(ev.target.id==="indComp"){ S.indComp=ev.target.value; render(); }
   if(ev.target.id?.startsWith("st-")){ const rv=document.getElementById("rvw-"+ev.target.id.slice(3)); if(rv){ rv.hidden=ev.target.value!=="revisao"; if(!rv.hidden) rv.querySelector("textarea").focus(); }
     const m=document.getElementById("mt-"+ev.target.id.slice(3)); if(m){ m.hidden=!["cancelado","recusado"].includes(ev.target.value); if(!m.hidden) m.focus(); } } });
@@ -3172,6 +3274,11 @@ document.addEventListener("click",async ev=>{
   else if(a==="dilf"){ S.dilFilter=t.dataset.f; render(); }
   else if(a==="diledit"){ if(S.dilEdit!==t.dataset.id){ const tv=travaDe(t.dataset.id); if(tv){ toast(`RMS em tratamento por ${quemTxt(t.dataset.id)}.`); return; } } S.dilEdit = S.dilEdit===t.dataset.id ? null : t.dataset.id; if(!S.dilEdit&&S.pending){ S.pending=false; } render(); }
   else if(a==="indper"){ S.indPer=t.dataset.f; render(); }
+  else if(a==="indrec"){ location.hash="#recorrencia"; }
+  else if(a==="indvolta"){ location.hash="#indicadores"; }
+  else if(a==="rectipo"){ S.recTipo=t.dataset.f; S.recPer=null; S.recOpen=null; render(); }
+  else if(a==="recver"){ S.recOpen = S.recOpen===t.dataset.k ? null : t.dataset.k; render(); }
+  else if(a==="recxlsx"){ recExcel(); }
   else if(a==="indgo"){ if(!S.canSup) return; S.dilFilter=t.dataset.f; location.hash="#dilig"; }
   else if(a==="dsort"){ const k=t.dataset.k, so=S.dilSort; S.dilSort = !so||so.k!==k ? {k,dir:1} : so.dir>0 ? {k,dir:-1} : null; render(); }
   else if(a==="dilclose"){ if(t.classList.contains("overlay") && ev.target!==t) return; S.dilEdit=null; if(S.pending){ S.pending=false; } render(); }
