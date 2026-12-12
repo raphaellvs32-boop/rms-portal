@@ -2831,7 +2831,7 @@ function almoxBox(r){
 function almoxFooter(r){ const id=esc(r.id);
   return `<div class="tfoot" id="af-${id}" data-id="${id}">
    <div class="tf-acao" id="afa-${id}" hidden><label class="f" style="flex:1;min-width:0"><span>Mensagem ao solicitante (o que precisa ser ajustado) <span class="req">*</span></span><textarea class="in" rows="2" id="am-${id}" placeholder="Ex.: informe a medida do item 3 e se aceita equivalente."></textarea></label>
-     <button class="btn small" data-act="adevno" data-id="${id}">Desistir</button></div>
+     <button class="btn small" data-act="adevno" data-id="${id}">Cancelar mensagem</button></div>
    <div class="tf-row"><div class="tf-st"><span class="pill st-almox">Aguardando Almoxarifado</span><span class="tf-sum" id="afs-${id}"></span></div>
     <div class="tf-btns"><button class="btn" data-act="adev" data-id="${id}">Devolver ao solicitante</button><button class="btn primary" data-act="aconcluir" data-id="${id}">Concluir conferência</button></div></div></div>`; }
 function almoxLer(id){ const r=S.rms.find(x=>x.id===id), E=CSS.escape(id);
