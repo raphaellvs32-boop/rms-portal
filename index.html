@@ -229,14 +229,14 @@ tr.proc .rmsnum, tr.proc [data-act=open].btn{color:#94a3b8 !important;text-decor
 main #usuarios .tw{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
 #usuarios table th:last-child, #usuarios table td:last-child{position:sticky;right:0;background:var(--surface);box-shadow:-8px 0 8px -8px rgba(51,65,85,.25);z-index:1}
 #usuarios .usract{display:flex;gap:6px;flex-wrap:wrap;min-width:150px}
-#usuarios .usrlista{margin-top:14px}
-#usuarios .usrsum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 15px;border:1px solid var(--line);border-radius:10px;background:var(--surface);user-select:none;transition:background .15s,border-color .15s}
-#usuarios .usrsum::-webkit-details-marker{display:none}
-#usuarios .usrsum:hover{background:#f1f5f9;border-color:#cbd5e1}
-#usuarios .usrsumn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#84BD00;color:#1a2e05;font-weight:800;font-size:12.5px;margin-left:4px}
-#usuarios .usrsumhint{color:var(--muted);font-size:12.5px}
-#usuarios .usrsumarr{margin-left:auto;color:#4F7A00;font-size:15px;transition:transform .2s}
-#usuarios .usrlista[open] .usrsumarr{transform:rotate(180deg)}
+.usrlista{margin-top:14px}
+.usrsum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 15px;border:1px solid var(--line);border-radius:10px;background:var(--surface);user-select:none;transition:background .15s,border-color .15s}
+.usrsum::-webkit-details-marker{display:none}
+.usrsum:hover{background:#f1f5f9;border-color:#cbd5e1}
+.usrsumn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#84BD00;color:#1a2e05;font-weight:800;font-size:12.5px;margin-left:4px}
+.usrsumhint{color:var(--muted);font-size:12.5px}
+.usrsumarr{margin-left:auto;color:#4F7A00;font-size:15px;transition:transform .2s}
+.usrlista[open] .usrsumarr{transform:rotate(180deg)}
 .search{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface);min-width:0;width:220px;max-width:100%}
 
 /* Formulário */
@@ -1956,13 +1956,14 @@ function elementosPanel(){
     ${er?`<div class="errors" role="alert" style="grid-column:1/-1">${esc(er)}</div>`:""}
    </form>
    ${!L.length?`<div class="empty" style="margin-top:12px">Nenhum elemento cadastrado. Enquanto a lista estiver vazia, o solicitante digita o elemento livremente e marca o projeto à mão.</div>`:
-   `<div class="tw" style="margin-top:12px"><table><thead><tr><th>Elemento</th><th>Projeto</th><th>Descrição</th><th>Ativo</th><th></th></tr></thead><tbody>
+   `<details class="usrlista" data-rec="_elemAberto" ${S._elemAberto?"open":""}><summary class="usrsum"><span class="usrsumtxt"><strong>Ver elementos cadastrados</strong> <span class="usrsumn">${L.length}</span></span><span class="usrsumhint">${L.filter(e=>e.ativo!==false).length} ativo(s) · clique para ${S._elemAberto?"ocultar":"expandir"}</span><span class="usrsumarr">▾</span></summary>
+   <div class="tw" style="margin-top:12px"><table><thead><tr><th>Elemento</th><th>Projeto</th><th>Descrição</th><th>Ativo</th><th></th></tr></thead><tbody>
    ${L.map((e,i)=>`<tr><td class="num"><strong>${esc(e.codigo)}</strong></td>
      <td><select class="in" style="width:130px" data-elem="projeto" data-i="${i}" aria-label="Projeto">${PROJETOS.map(p=>`<option ${e.projeto===p?"selected":""}>${p}</option>`).join("")}</select></td>
      <td><input class="in" data-elem="descricao" data-i="${i}" value="${esc(e.descricao||"")}" aria-label="Descrição"></td>
      <td><label class="buy ${e.ativo!==false?"on":""}"><input type="checkbox" data-elem="ativo" data-i="${i}" ${e.ativo!==false?"checked":""} aria-label="Ativo"> ${e.ativo!==false?"Sim":"Não"}</label></td>
      <td><button class="btn small" data-act="elemdel" data-i="${i}">Remover</button></td></tr>`).join("")}
-   </tbody></table></div>`}</div></section>`;
+   </tbody></table></div></details>`}</div></section>`;
 }
 async function saveElementos(lista, msg){
   const prev=S.elementos; S.elementos=lista; S.elemErr=""; render();
@@ -3821,7 +3822,7 @@ function usuariosPanel(){
     ${S.usrSenha?`<div class="pwbox ${S.usrSenha.alerta?"pwalerta":""}" role="status"><div><strong>${esc(S.usrSenha.titulo)}</strong>${S.usrSenha.alerta?`<div class="pwmsg">${esc(S.usrSenha.alerta)}</div>`:""}${S.usrSenha.senha?`<div class="sub" style="margin:2px 0 0">Passe estes dados para ${esc(S.usrSenha.nome)}. A senha temporária aparece só agora; depois, só gerando outra.</div>`:""}</div>
       ${S.usrSenha.senha?`<div class="pwline"><span>E-mail: <strong class="num">${esc(S.usrSenha.email)}</strong></span><span>Senha temporária: <strong class="num pw">${esc(S.usrSenha.senha)}</strong></span></div>`:""}
       <div style="display:flex;gap:8px;flex-wrap:wrap">${S.usrSenha.senha?`<button class="btn small primary" data-act="copy" data-txt="${esc(`Acesso ao portal Requisição de Materiais e Serviços\nLogin: ${S.usrSenha.email}\nSenha temporária: ${S.usrSenha.senha}\nNo primeiro acesso você vai criar sua senha pessoal.`)}" data-ok="Dados de acesso copiados.">Copiar dados de acesso</button>`:""}<button class="btn small" data-act="usrok">Fechar</button></div></div>`:""}
-    ${!L.length?`<div class="empty">Nenhum usuário cadastrado.</div>`:`<details class="usrlista" ${S._usrAberto?"open":""}><summary class="usrsum"><span class="usrsumtxt"><strong>Ver cadastrados</strong> <span class="usrsumn">${L.length}</span></span><span class="usrsumhint">${L.filter(u=>u.ativo!==false).length} ativo(s) · clique para ${S._usrAberto?"ocultar":"expandir"}</span><span class="usrsumarr">▾</span></summary>
+    ${!L.length?`<div class="empty">Nenhum usuário cadastrado.</div>`:`<details class="usrlista" data-rec="_usrAberto" ${S._usrAberto?"open":""}><summary class="usrsum"><span class="usrsumtxt"><strong>Ver cadastrados</strong> <span class="usrsumn">${L.length}</span></span><span class="usrsumhint">${L.filter(u=>u.ativo!==false).length} ativo(s) · clique para ${S._usrAberto?"ocultar":"expandir"}</span><span class="usrsumarr">▾</span></summary>
     <div class="tw" style="margin-top:12px"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Matrícula</th><th>Setor</th><th>Perfil</th><th>Solicitado por</th><th>Último acesso</th><th>Situação</th><th></th></tr></thead><tbody>
     ${L.map(u=>`<tr><td><strong>${esc(u.nome)}</strong>${u.email===me?` <span class="chip">você</span>`:""}<div class="sub">desde ${fmtD(String(u.criadoEm||"").slice(0,10))}</div></td><td class="num">${esc(u.email)}</td><td class="num">${esc(u.matricula||"—")}</td><td>${esc(u.setor||"—")}</td>
       <td><select class="in" style="width:150px" data-usr="perfil" data-k="${esc(u._k)}" title="${esc(PERFIL_RESUMO[perfilUI(u)])}" ${u.email===me?"disabled title='Você não pode mudar o próprio perfil'":""}>${Object.entries(PERFIS_UI).map(([k,v])=>`<option value="${k}" ${perfilUI(u)===k?"selected":""}>${v}</option>`).join("")}</select></td>
@@ -3850,8 +3851,8 @@ function abrirExcluir(u){
   setTimeout(()=>$("#delEmail")?.focus(),30);
 }
 const fecharExcluir=()=>{ S.delUsr=null; const r=$("#confRoot"); if(r) r.innerHTML=""; };
-/* Lista de usuários recolhível: lembra se está aberta para o re-render (mudar perfil, resetar senha etc.) não fechar sozinho */
-document.addEventListener("toggle", ev=>{ if(ev.target.classList?.contains("usrlista")) S._usrAberto=ev.target.open; }, true);
+/* Listas recolhíveis (usuários, elementos de débito): lembram se estão abertas para o re-render não fechar sozinho */
+document.addEventListener("toggle", ev=>{ const k=ev.target.dataset?.rec; if(k) S[k]=ev.target.open; }, true);
 document.addEventListener("input",ev=>{ if(ev.target.id!=="delEmail") return; const u=(S.usuarios||[]).find(x=>x._k===S.delUsr), b=$("#delOk");
   const v=ev.target.value.trim().toLowerCase(), alvo=String(u?.email||"").toLowerCase(), okE=!!u&&v===alvo; if(b) b.disabled=!okE;
   /* dica ao vivo (nota 104): mostra onde o e-mail digitado difere */
