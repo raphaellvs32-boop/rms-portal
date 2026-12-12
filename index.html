@@ -3419,7 +3419,7 @@ document.addEventListener("click",async ev=>{
     almoxUpd(id); }
   else if(a==="aconcluir"){ almoxConcluir(t.dataset.id, t); }
   else if(a==="adev"){ const E=CSS.escape(t.dataset.id), pa=$("#afa-"+E); if(pa.hidden){ pa.hidden=false; $("#af-"+E).classList.add("alert"); t.textContent="Confirmar devolução"; $("#am-"+E).focus(); } else almoxDevolver(t.dataset.id, t); }
-  else if(a==="adevno"){ const E=CSS.escape(t.dataset.id); $("#afa-"+E).hidden=true; $("#af-"+E).classList.remove("alert"); const b=$(`#af-${E} [data-act=adev]`); if(b) b.textContent="Devolver ao solicitante"; }
+  else if(a==="adevno"){ const E=CSS.escape(t.dataset.id); const ta=$("#am-"+E); if(ta) ta.value=""; $("#afa-"+E).hidden=true; $("#af-"+E).classList.remove("alert"); const b=$(`#af-${E} [data-act=adev]`); if(b) b.textContent="Devolver ao solicitante"; }
   else if(a==="testeask"){ S.testeConf=true; render(); }
   else if(a==="testeno"){ S.testeConf=false; render(); }
   else if(a==="testedel"){ const ids=S.rms.filter(r=>String(r.id).startsWith("TESTE-")).map(r=>r.id); t.disabled=true; t.textContent="Removendo…";
