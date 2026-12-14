@@ -237,6 +237,20 @@ main #usuarios .tw{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
 .usrsumhint{color:var(--muted);font-size:12.5px}
 .usrsumarr{margin-left:auto;color:#4F7A00;font-size:15px;transition:transform .2s}
 .usrlista[open] .usrsumarr{transform:rotate(180deg)}
+/* Fila de compras — baldes (Opção C, nota 123) */
+.supbaldes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 16px 4px}
+.supbalde{border:0;border-radius:16px;padding:15px 18px;color:#fff;cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;gap:1px;transition:transform .1s,box-shadow .1s,opacity .12s}
+.supbalde:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(51,65,85,.18)}
+.supbalde .v{font-size:30px;font-weight:800;line-height:1}
+.supbalde .l{font-weight:700;font-size:14px;margin-top:3px}
+.supbalde .s{font-size:12px;opacity:.9}
+.supbalde.aberto{background:linear-gradient(135deg,#84BD00,#4F7A00)}
+.supbalde.incompleta{background:linear-gradient(135deg,#f59e0b,#b45309)}
+.supbalde.recusada{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.supbalde.off{opacity:.42;filter:saturate(.65)}
+.supbalde[aria-pressed="true"]{outline:3px solid rgba(255,255,255,.7);outline-offset:2px}
+.baldeleg{padding:4px 16px 12px;font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:640px){.supbaldes{grid-template-columns:1fr;gap:9px}.supbalde{flex-direction:row;align-items:baseline;gap:9px}.supbalde .l{margin-top:0}}
 .search{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface);min-width:0;width:220px;max-width:100%}
 
 /* Formulário */
@@ -677,7 +691,7 @@ const UNIDADES = ["UN","PC","CJ","KG","M","M2","M3","L","CX","PAR","RL","GL","SV
 const S = {
   mode:"loading", db:null, uid:null, canSup:false,
   rms:[], status:{}, compradores:[], elementos:[], cfgVer:0, dilig:{}, dilFilter:"todas", dilEdit:null, indPer:"todos", dilQ:"",
-  view:"painel", filter:"todas", q:"", supFilter:"analise",
+  view:"painel", filter:"todas", q:"", supFilter:"aberto",
   draft:null, errors:[], saving:false, openId:null, assets:null, uploading:0
 };
 const LS_KEY = "portal-rms-local-v1";
@@ -904,7 +918,7 @@ function render(){
   const vw = S.view==="painel" && !(S.canSup||S.canAlmox||S.consulta) ? "minhas" : S.view;
   document.querySelectorAll(".side a").forEach(a=>{ if(a.dataset.v===vw) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   const m=$("#main");
-  { const n=S.rms.filter(r=>stOf(r.id)==="analise"||emergAlmox(r)).length, b=$("#supBadge"); if(b){ b.hidden=!n; b.textContent=n; b.title=n+" RMS em análise"; } }
+  { const n=S.rms.filter(r=>{const x=supBalde(r);return x==="aberto"||x==="incompleta";}).length, b=$("#supBadge"); if(b){ b.hidden=!n; b.textContent=n; b.title=n+" RMS para tratar"; } }
   { const n=S.rms.filter(r=>stOf(r.id)==="almox").length, b=$("#almBadge"); if(b){ b.hidden=!n; b.textContent=n; b.title=n+" RMS aguardando o Almoxarifado"; } }
   if(S.view==="nova"||S.view==="editar") m.innerHTML=viewNova();
   else if(vw==="minhas") m.innerHTML=viewMinhas();
@@ -1000,17 +1014,30 @@ function viewLista(onlyMine){
     ${loadingOr(rowsTable(pg.items,{empty:onlyMine?"Você ainda não emitiu nenhuma RMS.":"Nenhuma solicitação encontrada."})+pg.html)}</section>`;
 }
 
+/* Fila de compras — 3 baldes (nota 123, Opção C): só o que é ação do comprador.
+   Pedido emitido, Entrega parcial, Entregue e Cancelado saem da Fila (ficam no Diligenciamento / Todas as RMS). */
+const SUP_BALDES=[["aberto","Em aberto","esperando compra"],["incompleta","Incompletas","falta PR ou revisão"],["recusada","Recusadas","encerradas sem compra"]];
+function supBalde(r){ if(foraSup(r.id)&&!emergAlmox(r)) return null; const s=stOf(r.id);
+  if(s==="recusado") return "recusada";
+  if(temPendente(r)||s==="revisao") return "incompleta";
+  if(s==="analise"||s==="atendimento"||emergAlmox(r)) return "aberto";
+  return null; }
+function supFiltroAtual(){ const f=S.supFilter;
+  if(["aberto","incompleta","recusada","todas"].includes(f)) return f;
+  if(f==="analise"||f==="atendimento") return "aberto";
+  if(f==="pend"||f==="revisao") return "incompleta";
+  if(f==="recusado") return "recusada";
+  return "todas"; }
+function supBaldesHtml(nb,cur){ return `<div class="supbaldes" role="group" aria-label="Filtrar a fila">${SUP_BALDES.map(([k,l,s])=>`<button class="supbalde ${k} ${cur!=="todas"&&cur!==k?"off":""}" data-act="supf" data-f="${k}" aria-pressed="${cur===k}"><span class="v">${nb[k]}</span><span class="l">${l}</span><span class="s">${s}</span></button>`).join("")}</div>`; }
 function viewSup(){
-  const base=S.rms.filter(r=>!foraSup(r.id)||emergAlmox(r)); const c=counts(base); c.analise+=c.almox;
-  const nSpot=spotAbertos(base).length;
-  const nPend=base.filter(temPendente).length;
-  let l=sorted(base.filter(r=>S.supFilter==="todas"||(S.supFilter==="pend"?temPendente(r):S.supFilter==="spot"?isSpot(r)&&!isFinal(r.id):S.supFilter==="analise"?(stOf(r.id)==="analise"||emergAlmox(r)):stOf(r.id)===S.supFilter))).sort((a,b)=>{ if(S.supFilter==="spot") return diasSup(b)-diasSup(a); const da=isFinal(a.id), db=isFinal(b.id); if(da!==db) return da?1:-1; if(da) return chegada(b).localeCompare(chegada(a));
-    const na=ehNova(a), nb=ehNova(b); return na!==nb?(na?-1:1):(prOf(a).ord-prOf(b).ord)||chegada(b).localeCompare(chegada(a)); });
+  const base=S.rms.filter(r=>supBalde(r)); const nb={aberto:0,incompleta:0,recusada:0}; base.forEach(r=>nb[supBalde(r)]++);
+  const cur=supFiltroAtual();
+  let l=sorted(base.filter(r=>cur==="todas"||supBalde(r)===cur)).sort((a,b)=>{ const na=ehNova(a), nb2=ehNova(b); return na!==nb2?(na?-1:1):(prOf(a).ord-prOf(b).ord)||chegada(b).localeCompare(chegada(a)); });
   const nProc=0;   // nota 109: a RMS em processamento continua visível (só não abre)
   S._supBase=l; const lf=colAplicar(l);
-  const pg=paginar("sup", lf, S.supFilter+"|"+JSON.stringify(S.supCol));
-  return `<div class="head"><div><h2>Fila de compras</h2><p>Clique na RMS para abrir em tela cheia: informe o nº da PR, o grupo de compras, o tipo de compra, marque os itens comprados e atualize o status. O solicitante vê a mudança na hora.</p></div></div>
-  <section class="panel"><header>${segOrd("sup",[["analise",`Em análise (${c.analise})`],["atendimento",`Em compra (${c.atendimento})`],["pedido",`Pedido emitido (${c.pedido})`],["parcial",`Entrega parcial (${c.parcial})`],["concluida",`Entregue (${c.concluida})`],["cancelado",`Cancelado (${c.cancelado})`],["recusado",`Recusado (${c.recusado})`],["revisao",`Em revisão (${c.revisao})`],["pend",`Itens sem PR (${nPend})`],["spot",`Spot em aberto (${nSpot})`],["todas",`Todas (${c.total})`]],"supf",S.supFilter,"Fila")}${S.supFilter==="spot"?spotLegenda():farolLegenda()}</header>
+  const pg=paginar("sup", lf, cur+"|"+JSON.stringify(S.supCol));
+  return `<div class="head"><div><h2>Fila de compras</h2><p>Clique na RMS para abrir em tela cheia: informe o nº da PR, o grupo de compras, o tipo de compra, marque os itens comprados e atualize o status. O solicitante vê a mudança na hora. Entregas e pedidos ficam no Diligenciamento.</p></div></div>
+  <section class="panel">${supBaldesHtml(nb,cur)}<div class="baldeleg">${cur==="todas"?"Mostrando todas as RMS que precisam de ação · ":`Mostrando: ${SUP_BALDES.find(x=>x[0]===cur)[1]} · toque de novo para ver todas · `}${farolLegenda()}</div>
   ${colChips()}
   ${nProc?`<div class="procnote" role="status">${LOCK_SVG}<span><b>${nProc} RMS em processamento</b> por outro comprador nesta aba. Elas ficam ocultas e voltam para a fila quando forem salvas ou fechadas.</span></div>`:""}
   ${loadingOr(!l.length?`<div class="empty">Nenhuma RMS nesta fila.</div>`:`<div class="tw"><table><thead><tr>${SUP_COLS.map(colTh).join("")}</tr></thead><tbody>
@@ -3364,7 +3391,7 @@ document.addEventListener("click",async ev=>{
       S.dilEdit=null; S.dilKeep=null; toast(`RMS ${fmtNum(id)}: diligenciamento salvo · ${ENT[entregaOf(r).k].l}.`); render(); window.scrollTo(0,0);
     }catch(e){ t.disabled=false; toast(e?.code==="permission_denied"?"Somente Editores do portal (Suprimentos) podem diligenciar.":`Falha ao salvar: ${motivoErro(e)}`); }
   }
-  else if(a==="supf"){ S.supFilter=t.dataset.f; render(); }
+  else if(a==="supf"){ const f=t.dataset.f; S.supFilter=(supFiltroAtual()===f?"todas":f); render(); }
   else if(a==="delanx"){ readForm(); const x=S.draft.anexos.splice(+t.dataset.i,1)[0]; render();
     try{ if(String(x.id).startsWith("db:")){ for(let i=0;i<(x.partes||1);i++) await S.db.doc(`anexos/${x.id.slice(3)}-${i}`).delete(); } else if(!String(x.id).startsWith("local:")) await S.assets?.delete(x.id); }catch{} }
   else if(a==="elemdel"){ const i=+t.dataset.i, e=S.elementos[i]; if(confirm(`Remover o elemento ${e.codigo}? As RMS já emitidas com ele não mudam.`)) saveElementos(S.elementos.filter((_,j)=>j!==i), `Elemento ${e.codigo} removido.`); }
