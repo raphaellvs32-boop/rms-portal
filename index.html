@@ -250,7 +250,13 @@ main #usuarios .tw{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
 .supbalde.off{opacity:.42;filter:saturate(.65)}
 .supbalde[aria-pressed="true"]{outline:3px solid rgba(255,255,255,.7);outline-offset:2px}
 .baldeleg{padding:4px 16px 12px;font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-@media(max-width:640px){.supbaldes{grid-template-columns:1fr;gap:9px}.supbalde{flex-direction:row;align-items:baseline;gap:9px}.supbalde .l{margin-top:0}}
+.supbaldes.b4{grid-template-columns:repeat(4,1fr)}
+.supbalde.b-bloq{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.supbalde.b-and{background:linear-gradient(135deg,#84BD00,#4F7A00)}
+.supbalde.b-aten{background:linear-gradient(135deg,#f59e0b,#b45309)}
+.supbalde.b-ent{background:linear-gradient(135deg,#64748b,#334155)}
+@media(max-width:820px){.supbaldes.b4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.supbaldes{grid-template-columns:1fr;gap:9px}.supbaldes.b4{grid-template-columns:1fr}.supbalde{flex-direction:row;align-items:baseline;gap:9px}.supbalde .l{margin-top:0}}
 .search{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface);min-width:0;width:220px;max-width:100%}
 
 /* Formulário */
@@ -1135,9 +1141,26 @@ const diasEntre = (a,b) => Math.max(0,Math.round((Date.parse(b||today())-Date.pa
 function restrCell(r){ const x=restrOf(r); if(!x) return entregaOf(r).k==="nao"||entregaOf(r).k==="sempedido"?`<span class="sub">—</span>`:`<span class="restr ok">Sem restrição</span>`;
   const d=diasEntre(x.desde); return `<span class="restr" title="${esc(x.obs||"")}">${RESTR[x.tipo]}</span><div class="sub">há ${d} dia${d===1?"":"s"}</div>`; }
 function dilMatch(r,f){ if(f==="todas") return true; if(f==="restr") return !!restrOf(r); if(f==="sempr") return temPendente(r); if(f==="vencida") return vencida(r); if(f==="bloq") return prBloq(r); return entregaOf(r).k===f; }
+/* Diligenciamento em 4 baldes (nota 125), no mesmo estilo da Fila do Suprimentos.
+   Regra das entregas: parcial normal fica em "Em andamento"; restrição, remessa vencida
+   e parcial atrasada vão para "Atenção" (a restrição manda). PR bloqueada tem prioridade. */
+const DIL_BALDES=[["bloq","Bloqueadas","aguardando o gerente"],["and","Em andamento","pedido / aguardando entrega"],["aten","Atenção","restrição / vencida / parcial atrasada"],["ent","Entregues","concluídas"]];
+function dilBalde(r){
+  if(prBloq(r)) return "bloq";
+  if(restrOf(r)||vencida(r)) return "aten";
+  if(entregaOf(r).k==="entregue") return "ent";
+  return "and"; }
+function dilFiltroAtual(){ const f=S.dilFilter;
+  if(["bloq","and","aten","ent","todas"].includes(f)) return f;
+  if(f==="restr"||f==="vencida") return "aten";
+  if(f==="entregue") return "ent";
+  if(f==="sempedido"||f==="nao"||f==="parcial"||f==="sempr") return "and";
+  return "todas"; }
+function dilPassa(r){ const cur=dilFiltroAtual(); return cur==="todas"||dilBalde(r)===cur; }
+function dilBaldesHtml(nb,cur){ return `<div class="supbaldes b4" role="group" aria-label="Filtrar o diligenciamento">${DIL_BALDES.map(([k,l,s])=>`<button class="supbalde b-${k} ${cur!=="todas"&&cur!==k?"off":""}" data-act="dilf" data-f="${k}" aria-pressed="${cur===k}"><span class="v">${nb[k]}</span><span class="l">${l}</span><span class="s">${s}</span></button>`).join("")}</div>`; }
 function dilList(){
   const base=S.rms.filter(r=>!isNeg(r.id)&&!foraSup(r.id)), q=S.dilQ.trim().toLowerCase();
-  let l=base.filter(r=>dilMatch(r,S.dilFilter));
+  let l=base.filter(dilPassa);
   if(q) l=l.filter(r=>{ const sx=S.status[r.id]||{}; return [fmtNum(r.id),sx.rcPr,...pedidosOf(r),...fornecedoresOf(r),...nfsOf(r),r.solicitante?.nome,...(r.itens||[]).map(i=>i.descricao+" "+(i.codigo||""))].join(" ").toLowerCase().includes(q); });
   l=sorted(l).sort((a,b)=>String(proxRemessa(a)||"9999").localeCompare(String(proxRemessa(b)||"9999")));
   const so=S.dilSort; if(so&&DIL_SORT[so.k]){ const f=DIL_SORT[so.k]; l.sort((a,b)=>{ const x=f(a), y=f(b); return (x<y?-1:x>y?1:0)*so.dir; }); }
@@ -1177,7 +1200,7 @@ function carregarLib(k){
 async function exportXlsx(){
   try{ await carregarLib("xlsx"); }catch{ return; }
   if(!window.XLSX){ toast("O gerador de planilha não carregou. Recarregue a página e tente de novo."); return; }
-  const tabName=(DIL_TABS.find(t=>t[0]===S.dilFilter)||["","Todas"])[1];
+  const tabName=(DIL_BALDES.find(t=>t[0]===dilFiltroAtual())||["","Todas"])[1];
   const d=v=>v?new Date(v+"T00:00:00"):null;
   const rows=[];
   dilList().forEach(r=>{ const sx=S.status[r.id]||{}, dg=S.dilig[r.id]||{}, L=dItens(r);
@@ -1201,9 +1224,12 @@ async function exportXlsx(){
 }
 function viewDilig(){
   const base=S.rms.filter(r=>!isNeg(r.id)&&!foraSup(r.id));
+  const nb={bloq:0,and:0,aten:0,ent:0}; base.forEach(r=>nb[dilBalde(r)]++);
+  const cur=dilFiltroAtual();
   const l=dilList(), pg=paginar("dil", l, S.dilFilter+"|"+S.dilQ+"|"+JSON.stringify(S.dilSort||null));
   return `<div class="head"><div><h2>Diligenciamento</h2><p>Acompanhe PR, pedidos, fornecedores, notas fiscais e entregas item a item. O solicitante vê apenas o nº do pedido e o status.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="xlsx">⤓ Baixar planilha (XLSX)</button><a class="btn" href="#indicadores">Ver indicadores</a></div></div>
-  <section class="panel"><header>${segOrd("dil",DIL_TABS.map(([k,t])=>[k,`${t} (${base.filter(r=>dilMatch(r,k)).length})`]),"dilf",S.dilFilter,"Situação")}<input id="dilQ" class="search" type="search" placeholder="Buscar RMS, pedido, fornecedor, NF…" value="${esc(S.dilQ)}" aria-label="Buscar"></header>
+  <section class="panel">${dilBaldesHtml(nb,cur)}<div class="baldeleg">${cur==="todas"?"Mostrando todas as RMS em diligenciamento · ":`Mostrando: ${DIL_BALDES.find(x=>x[0]===cur)[1]} · toque de novo para ver todas · `}${farolLegenda()}</div>
+  <div style="padding:0 16px 12px"><input id="dilQ" class="search" type="search" placeholder="Buscar RMS, pedido, fornecedor, NF…" value="${esc(S.dilQ)}" aria-label="Buscar" style="width:100%;max-width:420px"></div>
   ${loadingOr(!l.length?`<div class="empty">Nenhuma RMS nesta situação.</div>`:`<div class="tw"><table class="dil"><colgroup><col style="width:140px"><col style="width:112px"><col style="width:150px"><col style="width:180px"><col style="width:100px"><col style="width:112px"><col style="width:150px"><col style="width:96px"><col style="width:92px"><col style="width:68px"><col style="width:80px"><col style="width:80px"><col style="width:136px"><col style="width:132px"><col style="width:112px"></colgroup>
   <thead><tr>${sth("rms","Nº RMS")}${sth("prioridade","Prioridade")}${sth("solicitante","Solicitante")}${sth("itens","Itens")}${sth("pr","PR")}${sth("pedido","Pedido")}${sth("fornecedor","Fornecedor")}${sth("remessa","Remessa")}<th>Nota fiscal</th><th class="r">Qtd total</th><th class="r">Qtd entregue</th>${sth("pendente","Qtd pendente","r")}${sth("entrega","Entrega")}<th>Entrega com restrição</th><th></th></tr></thead><tbody>
   ${pg.items.map(r=>{ const sx=S.status[r.id]||{}, dg=S.dilig[r.id]||{}, e=entregaOf(r), id=esc(r.id), its=r.itens||[], peds=pedidosOf(r), rd=proxRemessa(r), ven=vencida(r);
@@ -3307,7 +3333,7 @@ document.addEventListener("click",async ev=>{
   else if(a==="close"){ S.openId=null; S.justSent=null; renderDrawer(); }
   else if(a==="filter"){ S.filter=t.dataset.f; render(); }
   else if(a==="kfilter"){ S.filter=t.dataset.f; if(S.view==="painel"){ location.hash="#minhas"; } else render(); }
-  else if(a==="dilf"){ S.dilFilter=t.dataset.f; render(); }
+  else if(a==="dilf"){ S.dilFilter=(dilFiltroAtual()===t.dataset.f?"todas":t.dataset.f); render(); }
   else if(a==="diledit"){ if(S.dilEdit!==t.dataset.id){ const tv=travaDe(t.dataset.id); if(tv){ toast(`RMS em tratamento por ${quemTxt(t.dataset.id)}.`); return; } } S.dilEdit = S.dilEdit===t.dataset.id ? null : t.dataset.id; if(!S.dilEdit&&S.pending){ S.pending=false; } render(); }
   else if(a==="indper"){ S.indPer=t.dataset.f; render(); }
   else if(a==="indrec"){ location.hash="#recorrencia"; }
